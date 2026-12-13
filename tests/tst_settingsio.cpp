@@ -1,10 +1,10 @@
+#include "freshconfig.h"
 #include "profilesettings.h"
 #include "settingsio.h"
 
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
-#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -15,7 +15,6 @@ class TestSettingsIO : public QObject
 private Q_SLOTS:
     void initTestCase()
     {
-        QStandardPaths::setTestModeEnabled(true);
         QVERIFY(m_dir.isValid());
     }
 
@@ -106,6 +105,7 @@ private:
         return url(name);
     }
 
+    const bool m_freshConfig = useFreshTestConfig();
     QTemporaryDir m_dir;
 };
 

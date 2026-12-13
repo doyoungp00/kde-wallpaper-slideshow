@@ -1,11 +1,11 @@
 #include "core/library.h"
+#include "freshconfig.h"
 #include "playbackcontroller.h"
 #include "profilesettings.h"
 
 #include <QFile>
 #include <QRegularExpression>
 #include <QSignalSpy>
-#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -16,7 +16,6 @@ class TestPlayback : public QObject
 private Q_SLOTS:
     void initTestCase()
     {
-        QStandardPaths::setTestModeEnabled(true);
         QStringList paths;
         for (int i = 0; i < 20; ++i) {
             paths.append(QStringLiteral("/r/%1%2.jpg").arg(i % 2 ? 'b' : 'a').arg(i, 2, 10, QLatin1Char('0')));
@@ -261,6 +260,7 @@ private:
         return path.section(QLatin1Char('/'), -1);
     }
 
+    const bool m_freshConfig = useFreshTestConfig(); // before m_settings reads it
     Library m_library;
     ProfileSettings m_settings{QStringLiteral("test")};
 };
