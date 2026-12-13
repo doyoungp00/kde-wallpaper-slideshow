@@ -20,14 +20,14 @@ Item {
     readonly property bool failed: media ? media.failed === true : false
     readonly property int fillMode: [Image.PreserveAspectCrop, Image.PreserveAspectFit, Image.Stretch][settings.scaleMode]
 
-    function load(url, kind, path) {
+    function load(newUrl, newKind, newPath) {
         source = ""
-        slot.kind = kind
-        slot.path = path
-        if (kind === "video") {
+        slot.kind = newKind
+        slot.path = newPath
+        if (newKind === "video") {
             hasVideo = true
         }
-        source = url
+        source = newUrl
     }
 
     visible: front
