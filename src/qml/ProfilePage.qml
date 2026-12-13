@@ -394,6 +394,7 @@ QQC2.ScrollView {
                 QQC2.SpinBox {
                     from: 2
                     to: 64
+                    editable: true
                     value: page.s.edgeStripWidth
                     onValueModified: page.s.edgeStripWidth = value
                 }
