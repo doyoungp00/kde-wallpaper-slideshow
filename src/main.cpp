@@ -12,7 +12,9 @@
 #include <KSignalHandler>
 #include <QAction>
 #include <QApplication>
+#include <QCommandLineParser>
 #include <QIcon>
+#include <QQmlComponent>
 #include <QQmlEngine>
 #include <QQuickStyle>
 #include <QQuickWindow>
@@ -64,6 +66,22 @@ void migrateConfig()
         config->syncNow();
     }
 }
+
+// Compiles the top-level QML components, which resolves every import and type they
+// use, without creating them. The updater runs this on a downloaded build before it
+// installs it.
+int runSelfTest()
+{
+    QQmlEngine engine;
+    for (const char *name : {"SettingsWindow", "ScreenRenderer", "OverlayUI"}) {
+        QQmlComponent component(&engine, "Slideshow", name);
+        if (!component.isReady()) {
+            qCritical("Cannot load %s: %s", name, qPrintable(component.errorString()));
+            return 1;
+        }
+    }
+    return 0;
+}
 }
 
 int main(int argc, char **argv)
@@ -87,6 +105,17 @@ int main(int argc, char **argv)
     about.setOrganizationDomain("github.io");
     about.setDesktopFileName(QStringLiteral("io.github.kde-wallpaper-slideshow"));
     KAboutData::setApplicationData(about);
+
+    QCommandLineParser parser;
+    about.setupCommandLine(&parser);
+    const QCommandLineOption selfTest(QStringLiteral("self-test"),
+                                      QStringLiteral("Load the user interface without showing it, then exit; fails when this build can't run here."));
+    parser.addOption(selfTest);
+    parser.process(application);
+    about.processCommandLine(&parser);
+    if (parser.isSet(selfTest)) {
+        return runSelfTest();
+    }
 
     // A second launch hands over to the running instance and exits here.
     KDBusService service(KDBusService::Unique);

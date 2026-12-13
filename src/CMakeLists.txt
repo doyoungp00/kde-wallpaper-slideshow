@@ -26,7 +26,9 @@ qt_add_executable(kde-wallpaper-slideshow
 kconfig_add_kcfg_files(kde-wallpaper-slideshow settings.kcfgc profilesettings.kcfgc GENERATE_MOC)
 target_compile_definitions(kde-wallpaper-slideshow PRIVATE PROJECT_VERSION="${PROJECT_VERSION}")
 if(AUTO_UPDATE)
-    target_compile_definitions(kde-wallpaper-slideshow PRIVATE UPDATER_PATH="${KDE_INSTALL_FULL_LIBEXECDIR}/kde-wallpaper-slideshow-update")
+    # Relative, so a release build works in whatever prefix it's unpacked into.
+    file(RELATIVE_PATH updater "${KDE_INSTALL_FULL_BINDIR}" "${KDE_INSTALL_FULL_LIBEXECDIR}/kde-wallpaper-slideshow-update")
+    target_compile_definitions(kde-wallpaper-slideshow PRIVATE UPDATER_RELATIVE_PATH="${updater}")
 endif()
 
 # Bytecode only: AOT-compiled QML links Qt's private API, which is pinned to the exact

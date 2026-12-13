@@ -11,6 +11,7 @@
 #include <QDBusMessage>
 #include <QDBusReply>
 #include <QDir>
+#include <QFileInfo>
 #include <QFile>
 #include <QGuiApplication>
 #include <QJsonObject>
@@ -637,7 +638,7 @@ void App::writeState(KSharedConfig &config)
 
 bool App::autoUpdateSupported() const
 {
-#ifdef UPDATER_PATH
+#ifdef UPDATER_RELATIVE_PATH
     return true;
 #else
     return false;
@@ -655,14 +656,19 @@ void App::updateUpdateCheck()
 
 void App::runUpdater()
 {
-#ifdef UPDATER_PATH
+#ifdef UPDATER_RELATIVE_PATH
+    const QString updater = QDir::cleanPath(QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral(UPDATER_RELATIVE_PATH)));
+    if (!QFileInfo::exists(updater)) {
+        qWarning("No updater at %s; is this copy installed?", qPrintable(updater));
+        return;
+    }
     // Its output goes to the journal under this unit; --collect drops the unit even
     // after a failed run, so the next one can reuse the name.
     const QStringList args{QStringLiteral("--user"),
                            QStringLiteral("--collect"),
                            QStringLiteral("--quiet"),
                            QStringLiteral("--unit=kde-wallpaper-slideshow-update"),
-                           QStringLiteral(UPDATER_PATH)};
+                           updater};
     if (!QProcess::startDetached(QStringLiteral("systemd-run"), args)) {
         qWarning("Cannot start the updater with systemd-run");
     }

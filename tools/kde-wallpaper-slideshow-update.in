@@ -1,20 +1,43 @@
 #!/bin/bash
-# Updates Wallpaper Slideshow to the newest vX.Y.Z tag of its repository: builds that
-# release from source the way this copy was built, installs it over this copy, then
+# Updates Wallpaper Slideshow to the newest vX.Y.Z tag of its repository, then
 # restarts the app if it is running. With --check, only reports whether there is one.
 #
-# Generated at configure time; @...@ values describe the build it was installed with.
-# KWS_UPDATE_REPO overrides the repository, for testing.
+# It installs the release's prebuilt binary when the release has one for this
+# distribution and architecture and that binary starts here. Otherwise it builds the
+# tag from source, in the toolbox container this copy was built in, if any.
+#
+# Generated at configure time. KWS_UPDATE_REPO and KWS_UPDATE_DOWNLOADS override the
+# repository and the release download URL, for testing.
 set -euo pipefail
 
 repo=${KWS_UPDATE_REPO:-@UPDATE_REPOSITORY@}
+downloads=${KWS_UPDATE_DOWNLOADS:-@UPDATE_DOWNLOADS@}
 installed=@PROJECT_VERSION@
-prefix=@CMAKE_INSTALL_PREFIX@
 generator=@CMAKE_GENERATOR@
-# Toolbox container this copy was built in, empty when built on the host.
-toolbox=@UPDATE_TOOLBOX@
-work=${XDG_CACHE_HOME:-$HOME/.cache}/kde-wallpaper-slideshow/update
+self=$(realpath "$0")
+prefix=${self%/@KDE_INSTALL_LIBEXECDIR@/*}
+cache=${XDG_CACHE_HOME:-$HOME/.cache}/kde-wallpaper-slideshow/update
+state=${XDG_STATE_HOME:-$HOME/.local/state}/kde-wallpaper-slideshow
 service=io.github.kde-wallpaper-slideshow
+platform=$(. /etc/os-release && echo "${ID}${VERSION_ID:-}")-$(uname -m)
+# A release binary waits this long for its build to be published before the tag is
+# built from source instead.
+publishWait=$((6 * 3600))
+
+if [[ $prefix == "$self" ]]; then
+    echo "Cannot tell the install prefix from $self" >&2
+    exit 1
+fi
+
+# A local build records its toolbox container for later source builds; a release
+# binary was built elsewhere, so it uses the recorded one.
+mkdir -p "$state"
+if @UPDATE_LOCAL_BUILD@; then
+    toolbox=@UPDATE_TOOLBOX@
+    printf '%s\n' "$toolbox" > "$state/build-toolbox"
+else
+    toolbox=$(cat "$state/build-toolbox" 2>/dev/null || true)
+fi
 
 latest=$(git ls-remote --tags --refs "$repo" 'v*' \
     | sed -n 's|.*refs/tags/v\([0-9]\+\.[0-9]\+\.[0-9]\+\)$|\1|p' | sort -V | tail -n 1)
@@ -34,17 +57,44 @@ if [[ ! -w $prefix ]]; then
     exit 1
 fi
 
-mkdir -p "$work"
-exec 9>"$work/lock"
+mkdir -p "$cache"
+exec 9>"$cache/lock"
 flock -n 9 || { echo "Another update is running" >&2; exit 1; }
-rm -rf "$work/src" "$work/build"
-git -c advice.detachedHead=false clone --quiet --depth 1 --branch "v$latest" "$repo" "$work/src"
-# A tag whose CMake version doesn't match would be installed again at every check.
-tagged=$(sed -n 's/^project([^)]*VERSION \([0-9.]\+\).*/\1/p' "$work/src/CMakeLists.txt")
-if [[ $tagged != "$latest" ]]; then
-    echo "Tag v$latest builds version '$tagged'; not installing it" >&2
-    exit 1
-fi
+rm -rf "$cache/work"
+mkdir "$cache/work"
+trap 'rm -rf "$cache/work"' EXIT
+
+# Copies a staged install tree into the prefix. Each file is renamed into place, so
+# the running binary keeps its old file until it restarts.
+install_tree() {
+    (cd "$1" && find . -type f -print0) | while IFS= read -r -d '' file; do
+        local dest="$prefix/${file#./}"
+        mkdir -p "$(dirname "$dest")"
+        cp -p "$1/$file" "$dest.new"
+        mv -f "$dest.new" "$dest"
+    done
+}
+
+# Returns 0 once installed, 1 when the release has no usable build for this machine,
+# and 2 when the release hasn't published its builds yet. Errexit is off in here,
+# since it is called as a condition, so every step checks its own result.
+install_release() {
+    local base="$downloads/v$latest" asset="kde-wallpaper-slideshow-$latest-$platform.tar.gz" sums line
+    sums=$(curl -fsSL "$base/SHA256SUMS") || { echo "Release $latest has no builds published"; return 2; }
+    line=$(grep -F "  $asset" <<<"$sums") || { echo "Release $latest has no build for $platform"; return 1; }
+    curl -fsSL -o "$cache/work/$asset" "$base/$asset" || { echo "Cannot download $asset" >&2; return 1; }
+    (cd "$cache/work" && sha256sum --quiet -c - <<<"$line") || { echo "$asset doesn't match its checksum" >&2; return 1; }
+    mkdir "$cache/work/release" && tar -xzf "$cache/work/$asset" -C "$cache/work/release" || { echo "Cannot unpack $asset" >&2; return 1; }
+    local binary="$cache/work/release/bin/kde-wallpaper-slideshow" version
+    # Resolving every symbol at load finds a library too old for this build.
+    version=$(QT_QPA_PLATFORM=offscreen LD_BIND_NOW=1 "$binary" --version 2>&1) \
+        && [[ $version == "kde-wallpaper-slideshow $latest" ]] \
+        || { echo "The $platform build doesn't start here: $version" >&2; return 1; }
+    QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 "$binary" --self-test || { echo "The $platform build can't load its interface here" >&2; return 1; }
+    install_tree "$cache/work/release" || { echo "Cannot install into $prefix" >&2; exit 1; }
+    rm -f "$state/release-$latest-missing-since"
+    echo "Installed the $platform build of $latest"
+}
 
 run() {
     if [[ -n $toolbox ]]; then
@@ -53,13 +103,43 @@ run() {
         "$@"
     fi
 }
-run cmake -S "$work/src" -B "$work/build" -G "$generator" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$prefix"
-run nice -n 10 cmake --build "$work/build"
-# The indexing benchmark depends on the machine's load; the rest must pass.
-run ctest --test-dir "$work/build" --output-on-failure -E bench_indexer
-run cmake --install "$work/build"
-rm -rf "$work/src" "$work/build"
-echo "Installed $latest"
+
+build_from_source() {
+    if ! run cmake --version >/dev/null 2>&1; then
+        echo "Cannot build $latest from source: no cmake ${toolbox:+in toolbox $toolbox}" >&2
+        exit 1
+    fi
+    git -c advice.detachedHead=false clone --quiet --depth 1 --branch "v$latest" "$repo" "$cache/work/src"
+    # A tag whose CMake version doesn't match would be installed again at every check.
+    local tagged
+    tagged=$(sed -n 's/^project([^)]*VERSION \([0-9.]\+\).*/\1/p' "$cache/work/src/CMakeLists.txt")
+    if [[ $tagged != "$latest" ]]; then
+        echo "Tag v$latest builds version '$tagged'; not installing it" >&2
+        exit 1
+    fi
+    run cmake -S "$cache/work/src" -B "$cache/work/build" -G "$generator" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$prefix"
+    run nice -n 10 cmake --build "$cache/work/build"
+    # The indexing benchmark depends on the machine's load; the rest must pass.
+    run ctest --test-dir "$cache/work/build" --output-on-failure -E bench_indexer
+    run cmake --install "$cache/work/build"
+    echo "Built and installed $latest from source"
+}
+
+result=0
+install_release || result=$?
+if ((result == 2)); then
+    # Right after a tag is pushed, its builds are still being made.
+    since_file="$state/release-$latest-missing-since"
+    [[ -f $since_file ]] || date +%s > "$since_file"
+    if (($(date +%s) - $(cat "$since_file") < publishWait)); then
+        echo "Will look for the builds again at the next check"
+        exit 0
+    fi
+fi
+if ((result != 0)); then
+    build_from_source
+    rm -f "$state/release-$latest-missing-since"
+fi
 
 if busctl --user status "$service" >/dev/null 2>&1; then
     busctl --user call "$service" /Slideshow io.github.kdewallpaperslideshow.Slideshow quit || true

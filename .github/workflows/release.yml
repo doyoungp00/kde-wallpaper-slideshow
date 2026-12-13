@@ -1,0 +1,66 @@
+name: Release
+
+# A vX.Y.Z tag publishes a GitHub release with a prebuilt binary, which the
+# self-updater installs on machines of the same distribution and architecture. Run
+# by hand, it only packages the build as a workflow artifact.
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    container: fedora:45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        # Kirigami's and the desktop style's QML modules are for the self-test.
+        run: >
+          dnf install -y --setopt=install_weak_deps=False
+          gcc-c++ cmake ninja-build extra-cmake-modules
+          qt6-qtbase-devel qt6-qtdeclarative-devel layer-shell-qt-devel mpvqt-devel
+          kf6-kconfig-devel kf6-kcoreaddons-devel kf6-kdbusaddons-devel kf6-kglobalaccel-devel kf6-kio-devel
+          kf6-knotifications-devel kf6-kstatusnotifieritem-devel kf6-kirigami-devel
+          kf6-qqc2-desktop-style gh
+      - name: Check the tag matches the project version
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(sed -n 's/^project([^)]*VERSION \([0-9.]\+\).*/\1/p' CMakeLists.txt)
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "Tag $GITHUB_REF_NAME, project version $version"; exit 1; }
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr/local -DUPDATE_RELEASE_BUILD=ON
+          cmake --build build
+      - name: Test
+        run: ctest --test-dir build --output-on-failure -E bench_indexer
+      - name: Package
+        run: |
+          DESTDIR="$PWD/stage" cmake --install build
+          QT_QPA_PLATFORM=offscreen QT_FORCE_STDERR_LOGGING=1 stage/usr/local/bin/kde-wallpaper-slideshow --self-test
+          version=$(sed -n 's/^project([^)]*VERSION \([0-9.]\+\).*/\1/p' CMakeLists.txt)
+          platform=$(. /etc/os-release && echo "${ID}${VERSION_ID}")-$(uname -m)
+          mkdir dist
+          tar -C stage/usr/local -czf "dist/kde-wallpaper-slideshow-$version-$platform.tar.gz" .
+          (cd dist && sha256sum *.tar.gz > SHA256SUMS)
+          tar -tzf dist/*.tar.gz
+          cat dist/SHA256SUMS
+      - name: Keep the package
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-build
+          path: dist/
+      - name: Publish
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # SHA256SUMS goes up last: the updater takes it to mean the build is there.
+        run: |
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$GITHUB_REF_NAME" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" dist/*.tar.gz --repo "$GITHUB_REPOSITORY" --clobber
+          gh release upload "$GITHUB_REF_NAME" dist/SHA256SUMS --repo "$GITHUB_REPOSITORY" --clobber

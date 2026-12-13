@@ -19,12 +19,21 @@ qt_standard_project_setup(REQUIRES 6.8)
 # package manager updates those copies.
 option(AUTO_UPDATE "Build the self-updater and its setting" ON)
 set(UPDATE_REPOSITORY "https://github.com/doyoungp00/kde-wallpaper-slideshow.git" CACHE STRING "Repository the self-updater follows")
+string(REGEX REPLACE "\\.git$" "/releases/download" default_downloads "${UPDATE_REPOSITORY}")
+set(UPDATE_DOWNLOADS "${default_downloads}" CACHE STRING "Base URL of the release builds, followed by /vX.Y.Z/<file>")
+# On for the builds attached to GitHub releases, which can be unpacked into any prefix.
+option(UPDATE_RELEASE_BUILD "Build a release binary rather than a local build" OFF)
 if(AUTO_UPDATE)
-    # A copy built in a toolbox container is updated by building in that container.
+    # A copy built in a toolbox container is built from source in that container too.
     set(UPDATE_TOOLBOX "")
-    if(EXISTS /run/.toolboxenv AND EXISTS /run/.containerenv)
+    if(NOT UPDATE_RELEASE_BUILD AND EXISTS /run/.toolboxenv AND EXISTS /run/.containerenv)
         file(STRINGS /run/.containerenv toolbox_name REGEX "^name=")
         string(REGEX REPLACE "^name=\"(.*)\"$" "\\1" UPDATE_TOOLBOX "${toolbox_name}")
+    endif()
+    if(UPDATE_RELEASE_BUILD)
+        set(UPDATE_LOCAL_BUILD false)
+    else()
+        set(UPDATE_LOCAL_BUILD true)
     endif()
     configure_file(tools/kde-wallpaper-slideshow-update.in kde-wallpaper-slideshow-update @ONLY)
     install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/kde-wallpaper-slideshow-update DESTINATION ${KDE_INSTALL_LIBEXECDIR})
