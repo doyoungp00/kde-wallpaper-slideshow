@@ -336,7 +336,8 @@ void PlaybackController::restore(const QString &path, qint64 elapsedMs, int fall
     const int row = m_playlist->rowOf(path);
     if (row < 0) {
         if (count > 0) {
-            setCurrent(m_playlist->pathAt(std::clamp(fallbackRow, 0, count - 1)));
+            // The saved row, or the next one that isn't bad and matches the search.
+            showRow(findRow(std::clamp(fallbackRow, 0, count - 1) - 1, 1));
         } else if (!path.isEmpty() && QFileInfo::exists(path)) {
             setCurrent(path, elapsedMs);
         }
@@ -347,10 +348,21 @@ void PlaybackController::restore(const QString &path, qint64 elapsedMs, int fall
         setCurrent(path, elapsedMs);
         return;
     }
+    if (QFileInfo::exists(path)) {
+        setCurrent(path, elapsedMs);
+        return;
+    }
+    // Gone: the next file that still exists, skipping bad and unmatched ones as the
+    // other steps do.
+    int next = row;
     for (int i = 0; i < count; ++i) {
-        const QString candidate = m_playlist->pathAt((row + i) % count);
+        next = findRow(next, 1);
+        if (next < 0 || next == row) {
+            break;
+        }
+        const QString candidate = m_playlist->pathAt(next);
         if (QFileInfo::exists(candidate)) {
-            setCurrent(candidate, i == 0 ? elapsedMs : 0);
+            setCurrent(candidate);
             return;
         }
     }

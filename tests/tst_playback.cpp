@@ -2,9 +2,11 @@
 #include "playbackcontroller.h"
 #include "profilesettings.h"
 
+#include <QFile>
 #include <QRegularExpression>
 #include <QSignalSpy>
 #include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QTest>
 
 // Navigation through a library of a00.jpg, b01.jpg, a02.jpg, ... in shuffled order.
@@ -212,6 +214,35 @@ private Q_SLOTS:
         QCOMPARE(c.currentPath(), path);
         QCOMPARE(c.currentRow(), library.indexOf(path));
         QVERIFY(saved.count() > 0);
+    }
+
+    void restoreFallbackSkipsBadAndUnmatched()
+    {
+        // The saved file is gone; the next files are marked bad or outside the
+        // search, so the first good match after them takes its place.
+        QTemporaryDir dir;
+        QStringList paths;
+        for (const char *name : {"a1.jpg", "a2.jpg", "a3.jpg", "b4.jpg", "a5.jpg"}) {
+            paths.append(dir.filePath(QLatin1String(name)));
+            QFile file(paths.last());
+            QVERIFY(file.open(QIODevice::WriteOnly));
+        }
+        Library library;
+        library.reset({dir.path()}, paths, 1);
+        const QString unmatched = dir.filePath(QStringLiteral("b4.jpg"));
+        const int saved = (library.indexOf(unmatched) + 3) % 5; // two rows before it
+        const QString savedPath = library.at(saved).path;
+        const QString bad = library.at((saved + 1) % 5).path;
+        const QString expected = library.at((saved + 3) % 5).path;
+        library.setBad((saved + 1) % 5, true);
+        QVERIFY(QFile::remove(savedPath));
+
+        PlaybackController c(&library, &m_settings);
+        c.setFilter(QStringLiteral("a"));
+        c.restore(savedPath, 1000, saved);
+        QCOMPARE(c.currentPath(), expected);
+        QVERIFY(c.currentPath() != bad);
+        QCOMPARE(c.elapsedMs(), qint64(0));
     }
 
     void restoreKeepsPlaceWhileFolderIsMissing()
