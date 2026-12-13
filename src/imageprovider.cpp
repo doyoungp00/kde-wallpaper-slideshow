@@ -7,6 +7,7 @@
 #include <QRunnable>
 #include <QUrl>
 
+#include <algorithm>
 #include <atomic>
 
 namespace

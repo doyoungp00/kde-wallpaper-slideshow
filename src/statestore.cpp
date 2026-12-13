@@ -1,7 +1,5 @@
 #include "statestore.h"
 
-#include <KConfigGroup>
-
 StateStore::StateStore(QObject *parent)
     : QObject(parent)
     , m_config(KSharedConfig::openStateConfig())

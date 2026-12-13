@@ -7,6 +7,7 @@
 #include <QtConcurrentRun>
 
 #include <dirent.h>
+#include <strings.h>
 #include <sys/stat.h>
 
 #include <algorithm>

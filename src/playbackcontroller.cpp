@@ -1,7 +1,6 @@
 #include "playbackcontroller.h"
 #include "core/library.h"
 #include "core/smartduration.h"
-#include "playlist.h"
 #include "profilesettings.h"
 
 #include <QFileInfo>
