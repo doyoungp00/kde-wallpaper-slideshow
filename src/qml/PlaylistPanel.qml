@@ -28,18 +28,28 @@ Rectangle {
         {icon: "folder", placeholder: "Search subfolders", tooltip: "Searching subfolders only"}
     ]
 
-    // Applies the typed search at once, then change, which alters how it matches.
-    function changeSearch(change) {
-        filterDelay.stop()
+    // Applies the typed search, then the optional change, while the list follows the
+    // current item.
+    function applySearch(change) {
         autoScrolling = true
         controller.filter = search.text
-        change()
+        if (change) {
+            change()
+        }
         autoScrolling = false
     }
 
-    // Toggle beside the search field, sized to it where used.
+    // Applies the typed search at once, then change, which alters how it matches.
+    function changeSearch(change) {
+        filterDelay.stop()
+        applySearch(change)
+    }
+
+    // Toggle beside the search field, as tall and wide as the field is tall.
     component PanelToggle: ToolButton {
         id: toggle
+        Layout.preferredHeight: search.height
+        Layout.preferredWidth: search.height
         font.bold: true
         // Not checkable: checked is bound to the state, so it follows other screens' toggles too.
         readonly property color ink: checked ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.textColor
@@ -173,8 +183,6 @@ Rectangle {
             }
 
             PanelToggle {
-                Layout.preferredHeight: search.height
-                Layout.preferredWidth: search.height
                 text: ".*"
                 checked: panel.controller.filterRegex
                 onClicked: panel.changeSearch(() => panel.controller.filterRegex = !panel.controller.filterRegex)
@@ -182,8 +190,6 @@ Rectangle {
             }
 
             PanelToggle {
-                Layout.preferredHeight: search.height
-                Layout.preferredWidth: search.height
                 readonly property var scope: panel.searchScopes[panel.settings.playlistSearchScope]
                 icon.name: scope.icon
                 // Lit while the search leaves part of the path out.
@@ -193,8 +199,6 @@ Rectangle {
             }
 
             PanelToggle {
-                Layout.preferredHeight: search.height
-                Layout.preferredWidth: search.height
                 icon.name: panel.settings.mute ? "audio-volume-muted" : "audio-volume-high"
                 // Lit while muted, like the search toggles are lit while they change the search.
                 checked: panel.settings.mute
@@ -210,7 +214,7 @@ Rectangle {
             readonly property int total: all ? panel.playlist.count : list.count
             readonly property int index: {
                 // filteredRow isn't notifiable; reading the search makes a new one re-run this.
-                const search = [panel.controller.filter, panel.controller.filterRegex, panel.settings.playlistSearchScope]
+                const searchDeps = [panel.controller.filter, panel.controller.filterRegex, panel.settings.playlistSearchScope]
                 const row = panel.controller.currentRow
                 return (all ? row : panel.playlist.filteredRow(row)) + 1
             }
@@ -320,11 +324,7 @@ Rectangle {
     Timer {
         id: filterDelay
         interval: 150
-        onTriggered: {
-            panel.autoScrolling = true
-            panel.controller.filter = search.text
-            panel.autoScrolling = false
-        }
+        onTriggered: panel.applySearch()
     }
 
     // Auto-scrolling resumes a while after the user scrolls by hand.
