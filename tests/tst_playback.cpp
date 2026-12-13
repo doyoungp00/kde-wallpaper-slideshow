@@ -3,6 +3,7 @@
 #include "profilesettings.h"
 
 #include <QRegularExpression>
+#include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTest>
 
@@ -194,6 +195,23 @@ private Q_SLOTS:
         const QModelIndex index = c.playlist()->index(0);
         QCOMPARE(index.data(Playlist::RelativePathRole).toString(), QStringLiteral("r/") + name(m_library.at(0).path));
         QCOMPARE(index.data(Playlist::PathRole).toString(), m_library.at(0).path);
+    }
+
+    void reshuffleSavesTheNewRow()
+    {
+        Library library;
+        library.reset({QStringLiteral("/s")}, {QStringLiteral("/s/a.jpg"), QStringLiteral("/s/b.jpg"), QStringLiteral("/s/c.jpg"), QStringLiteral("/s/d.jpg")}, 1);
+        PlaybackController c(&library, &m_settings);
+        c.jumpTo(0);
+        const QString path = c.currentPath();
+        QSignalSpy saved(&c, &PlaybackController::stateChanged);
+        int seed = 2;
+        while (library.indexOf(path) == 0) {
+            library.reshuffle(seed++); // until the current item moves
+        }
+        QCOMPARE(c.currentPath(), path);
+        QCOMPARE(c.currentRow(), library.indexOf(path));
+        QVERIFY(saved.count() > 0);
     }
 
     void restoreKeepsPlaceWhileFolderIsMissing()

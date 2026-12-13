@@ -209,6 +209,7 @@ void PlaybackController::relocate()
         updateMedia();
         updateNeighbors();
         Q_EMIT currentChanged();
+        Q_EMIT stateChanged(); // the saved row
     } else if (!m_fallbackPath.isEmpty() && m_playlist->rowOf(m_fallbackPath) >= 0) {
         setCurrent(m_fallbackPath);
     } else {
