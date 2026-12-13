@@ -14,6 +14,10 @@ namespace
 {
 constexpr quint32 CacheMagic = 0x4B575349; // "KWSI"
 constexpr quint32 CacheVersion = 2;
+// Fixed so that a later Qt doesn't change the encoding under existing caches. Qt 6.8
+// is the oldest Qt this builds with, and its encoding of these types is what every Qt
+// 6 release writes, so caches from before it was pinned still load.
+constexpr QDataStream::Version CacheStreamVersion = QDataStream::Qt_6_8;
 }
 
 Library::Library(QObject *parent)
@@ -202,6 +206,7 @@ bool Library::load(const QString &cacheFile, const QStringList &expectedFolders)
         return false;
     }
     QDataStream in(&file);
+    in.setVersion(CacheStreamVersion);
     quint32 magic, version;
     in >> magic >> version;
     if (magic != CacheMagic || version != CacheVersion) {
@@ -242,6 +247,7 @@ bool Library::save(const QString &cacheFile) const
         return false;
     }
     QDataStream out(&file);
+    out.setVersion(CacheStreamVersion);
     out << CacheMagic << CacheVersion << m_folders << m_seed << quint32(m_entries.size());
     for (const Entry &e : m_entries) {
         out << e.path << e.loopMs << e.bad;
