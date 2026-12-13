@@ -11,6 +11,8 @@
 #include <QRandomGenerator>
 #include <QStandardPaths>
 
+#include <algorithm>
+
 const QString Profile::DefaultId = QStringLiteral("default");
 
 namespace
@@ -179,7 +181,10 @@ void Profile::startScan()
 
 void Profile::onScanFinished(const LibraryIndexer::Result &result)
 {
-    const bool returned = result.missing.size() < m_missing.size();
+    // Some folder that was missing is back, even if another went missing meanwhile.
+    const bool returned = std::any_of(m_missing.cbegin(), m_missing.cend(), [&result](const QString &folder) {
+        return !result.missing.contains(folder);
+    });
     m_missing = result.missing;
     if (returned) {
         m_controller->retryMedia();
