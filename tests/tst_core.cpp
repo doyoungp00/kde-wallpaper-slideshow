@@ -4,6 +4,7 @@
 #include "core/smartduration.h"
 
 #include <QBuffer>
+#include <QDataStream>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
@@ -220,6 +221,32 @@ private Q_SLOTS:
         QCOMPARE(loaded.at(3).loopMs, qint64(1234));
         QVERIFY(loaded.at(4).bad);
         QCOMPARE(loaded.at(5).loopMs, Library::LoopUnknown);
+    }
+
+    void cacheWithHugeCountIsRejected()
+    {
+        QTemporaryDir dir;
+        const QString file = dir.filePath(QStringLiteral("index.bin"));
+        Library library;
+        library.reset(QStringList{QStringLiteral("/r")}, names(3), 5);
+        QVERIFY(library.save(file));
+
+        // The entry count follows the magic number, the version, the folders and the seed.
+        QByteArray header;
+        {
+            QDataStream out(&header, QIODevice::WriteOnly);
+            out << quint32(0) << quint32(0) << QStringList{QStringLiteral("/r")} << quint64(0);
+        }
+        QFile f(file);
+        QVERIFY(f.open(QIODevice::ReadWrite));
+        QVERIFY(f.seek(header.size()));
+        QDataStream patch(&f);
+        patch << quint32(0xFFFFFFF0);
+        f.close();
+
+        Library loaded;
+        QVERIFY(!loaded.load(file, QStringList{QStringLiteral("/r")}));
+        QCOMPARE(loaded.count(), 0);
     }
 
     void ioGatePausesReads()

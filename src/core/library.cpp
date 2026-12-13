@@ -214,9 +214,15 @@ bool Library::load(const QString &cacheFile, const QStringList &expectedFolders)
     if (folders != expectedFolders || in.status() != QDataStream::Ok) {
         return false;
     }
-    QList<Entry> entries(count);
-    for (Entry &e : entries) {
+    // Trust count only as far as the file can hold that many entries; a damaged file
+    // then runs out of data instead of allocating a huge list first.
+    constexpr qint64 MinEntryBytes = 4 + 8 + 1; // empty path, loopMs, bad
+    QList<Entry> entries;
+    entries.reserve(qsizetype(std::min<qint64>(count, file.size() / MinEntryBytes)));
+    for (quint32 i = 0; i < count && in.status() == QDataStream::Ok; ++i) {
+        Entry e;
         in >> e.path >> e.loopMs >> e.bad;
+        entries.append(e);
     }
     if (in.status() != QDataStream::Ok) {
         return false;
