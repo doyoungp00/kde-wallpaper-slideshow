@@ -61,9 +61,7 @@ Profile::Profile(const QString &id, const QString &title, const KSharedConfig &s
         timer.setSingleShot(singleShot);
         connect(&timer, &QTimer::timeout, this, slot);
     };
-    setupTimer(m_cacheSave, 5000, true, [this] {
-        m_library.save(cacheFile());
-    });
+    setupTimer(m_cacheSave, 5000, true, &Profile::saveCache);
     setupTimer(m_rescanDebounce, 3000, true, &Profile::startScan);
     setupTimer(m_periodicRescan, 10 * 60 * 1000, false, &Profile::startScan);
     // Notices an unmounted or remounted folder.
@@ -118,7 +116,7 @@ Profile::Profile(const QString &id, const QString &title, const KSharedConfig &s
 Profile::~Profile()
 {
     m_indexer.cancel();
-    m_library.save(cacheFile());
+    saveCache();
     m_settings->save();
 }
 
@@ -260,6 +258,14 @@ void Profile::writeState(KSharedConfig &state) const
     group.writeEntry("paused", m_controller->paused());
     group.writeEntry("filter", m_controller->filter());
     group.writeEntry("filterRegex", m_controller->filterRegex());
+}
+
+void Profile::saveCache() const
+{
+    const QString file = cacheFile();
+    if (!m_library.save(file)) {
+        qWarning("Cannot save the file index to %s", qPrintable(file));
+    }
 }
 
 QString Profile::cacheFile() const

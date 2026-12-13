@@ -92,6 +92,9 @@ private:
     void updateWatches(const QStringList &dirs);
     void setFolderError(const QString &error);
     QString cacheFile() const;
+    // Saves the file index; a failure is logged, and the next start scans from an
+    // older index or none.
+    void saveCache() const;
 
     const QString m_id;
     const QString m_title;
