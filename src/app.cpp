@@ -8,7 +8,7 @@
 #include <KNotification>
 #include <LayerShellQt/Window>
 #include <QDBusConnection>
-#include <QDBusInterface>
+#include <QDBusMessage>
 #include <QDBusReply>
 #include <QDir>
 #include <QFile>
@@ -27,22 +27,43 @@ App *s_instance = nullptr;
 
 const QString KWinScriptName = QStringLiteral("kde-wallpaper-slideshow-fullscreen");
 
+// Calls a D-Bus method and waits for the reply. Unlike QDBusInterface, it doesn't
+// first introspect the remote object, which is another blocking round trip.
+QDBusMessage callDBus(const QString &service,
+                      const QString &path,
+                      const QString &interface,
+                      const QString &method,
+                      const QVariantList &args = {},
+                      const QDBusConnection &bus = QDBusConnection::sessionBus())
+{
+    QDBusMessage message = QDBusMessage::createMethodCall(service, path, interface, method);
+    message.setArguments(args);
+    return bus.call(message);
+}
+
+QDBusMessage callKWinScripting(const QString &method, const QVariantList &args)
+{
+    return callDBus(QStringLiteral("org.kde.KWin"), QStringLiteral("/Scripting"), QStringLiteral("org.kde.kwin.Scripting"), method, args);
+}
+
 // Takes or releases a freedesktop Inhibit(application, reason) / UnInhibit(cookie) inhibition.
 void setInhibited(const QString &service, const QString &path, bool on, uint &cookie)
 {
     if (on == (cookie != 0)) {
         return;
     }
-    QDBusInterface iface(service, path, service);
     if (on) {
-        const QDBusReply<uint> reply = iface.call(QStringLiteral("Inhibit"), QStringLiteral("Wallpaper Slideshow"), QStringLiteral("Playing a slideshow"));
+        const QDBusReply<uint> reply = callDBus(service, path, service, QStringLiteral("Inhibit"), {QStringLiteral("Wallpaper Slideshow"), QStringLiteral("Playing a slideshow")});
         if (reply.isValid()) {
             cookie = reply.value();
         } else {
             qWarning("Cannot inhibit %s: %s", qPrintable(service), qPrintable(reply.error().message()));
         }
     } else {
-        iface.call(QStringLiteral("UnInhibit"), cookie);
+        const QDBusMessage reply = callDBus(service, path, service, QStringLiteral("UnInhibit"), {cookie});
+        if (reply.type() == QDBusMessage::ErrorMessage) {
+            qWarning("Cannot release the %s inhibition: %s", qPrintable(service), qPrintable(reply.errorMessage()));
+        }
         cookie = 0;
     }
 }
@@ -125,8 +146,7 @@ App::App(QQmlEngine *engine, QObject *parent)
         m_state.flush();
         Settings::self()->save();
         if (m_fullscreenWatch) {
-            QDBusInterface(QStringLiteral("org.kde.KWin"), QStringLiteral("/Scripting"), QStringLiteral("org.kde.kwin.Scripting"))
-                .call(QStringLiteral("unloadScript"), KWinScriptName);
+            callKWinScripting(QStringLiteral("unloadScript"), {KWinScriptName});
         }
     });
 }
@@ -574,15 +594,15 @@ void App::setLocked(bool locked)
 // and wait, and only then does the app let logind go ahead.
 void App::takeSleepLock()
 {
-    QDBusInterface logind(QStringLiteral("org.freedesktop.login1"),
-                          QStringLiteral("/org/freedesktop/login1"),
-                          QStringLiteral("org.freedesktop.login1.Manager"),
-                          QDBusConnection::systemBus());
-    const QDBusReply<QDBusUnixFileDescriptor> lock = logind.call(QStringLiteral("Inhibit"),
-                                                                 QStringLiteral("sleep"),
-                                                                 QStringLiteral("Wallpaper Slideshow"),
-                                                                 QStringLiteral("Finishing reads from the library folders"),
-                                                                 QStringLiteral("delay"));
+    const QDBusReply<QDBusUnixFileDescriptor> lock = callDBus(QStringLiteral("org.freedesktop.login1"),
+                                                              QStringLiteral("/org/freedesktop/login1"),
+                                                              QStringLiteral("org.freedesktop.login1.Manager"),
+                                                              QStringLiteral("Inhibit"),
+                                                              {QStringLiteral("sleep"),
+                                                               QStringLiteral("Wallpaper Slideshow"),
+                                                               QStringLiteral("Finishing reads from the library folders"),
+                                                               QStringLiteral("delay")},
+                                                              QDBusConnection::systemBus());
     if (lock.isValid()) {
         m_sleepLock = lock.value();
     } else {
@@ -623,8 +643,7 @@ void App::setFullscreenActive(bool active)
 // whether the active window is fullscreen back over D-Bus.
 void App::updateFullscreenWatch()
 {
-    QDBusInterface scripting(QStringLiteral("org.kde.KWin"), QStringLiteral("/Scripting"), QStringLiteral("org.kde.kwin.Scripting"));
-    scripting.call(QStringLiteral("unloadScript"), KWinScriptName); // also clears one left by a crash
+    callKWinScripting(QStringLiteral("unloadScript"), {KWinScriptName}); // also clears one left by a crash
     m_fullscreenWatch = false;
     if (!Settings::pauseOnFullscreen()) {
         setFullscreenActive(false);
@@ -636,6 +655,7 @@ void App::updateFullscreenWatch()
     const QString path = cacheDir + QStringLiteral("/kwin-fullscreen.js");
     QFile file(path);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        qWarning("Cannot write the KWin fullscreen script %s: %s", qPrintable(path), qPrintable(file.errorString()));
         return;
     }
     file.write(QStringLiteral(R"(function report() {
@@ -653,13 +673,22 @@ report();
                    .toUtf8());
     file.close();
 
-    const QDBusReply<int> id = scripting.call(QStringLiteral("loadScript"), path, KWinScriptName);
-    if (!id.isValid() || id.value() < 0) {
+    const QDBusReply<int> id = callKWinScripting(QStringLiteral("loadScript"), {path, KWinScriptName});
+    if (!id.isValid()) {
         qWarning("Cannot load the KWin fullscreen script: %s", qPrintable(id.error().message()));
         return;
     }
-    QDBusInterface(QStringLiteral("org.kde.KWin"), QStringLiteral("/Scripting/Script%1").arg(id.value()), QStringLiteral("org.kde.kwin.Script"))
-        .call(QStringLiteral("run"));
+    if (id.value() < 0) {
+        qWarning("KWin refused the fullscreen script %s (id %d)", qPrintable(path), id.value());
+        return;
+    }
+    const QDBusMessage run = callDBus(QStringLiteral("org.kde.KWin"),
+                                      QStringLiteral("/Scripting/Script%1").arg(id.value()),
+                                      QStringLiteral("org.kde.kwin.Script"),
+                                      QStringLiteral("run"));
+    if (run.type() == QDBusMessage::ErrorMessage) {
+        qWarning("Cannot run the KWin fullscreen script: %s", qPrintable(run.errorMessage()));
+    }
     m_fullscreenWatch = true;
 }
 
