@@ -72,6 +72,8 @@ public:
     // "All screens" one. Return an error or warning, empty on success.
     Q_INVOKABLE QString exportSettings(const QUrl &file) const;
     Q_INVOKABLE QString importSettings(const QUrl &file);
+    // Ids of the profiles that have settings saved in config.
+    static QStringList storedIds(const KConfig &config);
     // Applies the values of one profile in a settings file; see SettingsIO::apply().
     static int applySettings(ProfileSettings *settings, const QJsonObject &values);
     void startScan();

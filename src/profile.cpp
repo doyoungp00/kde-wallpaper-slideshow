@@ -15,9 +15,17 @@ const QString Profile::DefaultId = QStringLiteral("default");
 
 namespace
 {
+// Never 0, which stands for "no saved seed".
+quint64 newSeed()
+{
+    return QRandomGenerator::global()->generate64() | 1;
+}
+
+const QString SettingsGroupPrefix = QStringLiteral("Profile ");
+
 QString settingsGroup(const QString &id)
 {
-    return QStringLiteral("Profile ") + id;
+    return SettingsGroupPrefix + id;
 }
 
 ProfileSettings *createSettings(const QString &id, QObject *parent)
@@ -92,7 +100,7 @@ Profile::Profile(const QString &id, const QString &title, const KSharedConfig &s
     const KConfigGroup saved = state.group(stateGroup(id));
     m_seed = saved.readEntry("shuffleSeed", quint64(0));
     if (m_seed == 0) {
-        m_seed = QRandomGenerator::global()->generate64() | 1;
+        m_seed = newSeed();
     }
     startLibrary();
     if (saved.exists() && saved.readEntry("folders", QStringList()) == folders()) {
@@ -231,7 +239,7 @@ void Profile::rescan()
 
 void Profile::reshuffle()
 {
-    m_seed = QRandomGenerator::global()->generate64() | 1;
+    m_seed = newSeed();
     m_library.reshuffle(m_seed);
     Q_EMIT stateChanged();
 }
@@ -276,6 +284,17 @@ QString Profile::importSettings(const QUrl &file)
         return QStringLiteral("%1 holds no settings for this tab.").arg(file.toLocalFile());
     }
     return SettingsIO::ignoredMessage(applySettings(m_settings, values.toObject()));
+}
+
+QStringList Profile::storedIds(const KConfig &config)
+{
+    QStringList ids;
+    for (const QString &group : config.groupList()) {
+        if (group.startsWith(SettingsGroupPrefix)) {
+            ids.append(group.mid(SettingsGroupPrefix.size()));
+        }
+    }
+    return ids;
 }
 
 int Profile::applySettings(ProfileSettings *settings, const QJsonObject &values)

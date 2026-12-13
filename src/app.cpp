@@ -486,12 +486,9 @@ void App::setScreenEnabled(const QString &name, bool enabled)
 
 QString App::exportSettings(const QUrl &file) const
 {
-    const QString prefix = QStringLiteral("Profile ");
     QSet<QString> ids(m_profiles.keyBegin(), m_profiles.keyEnd());
-    for (const QString &group : Settings::self()->sharedConfig()->groupList()) {
-        if (group.startsWith(prefix)) {
-            ids.insert(group.mid(prefix.size()));
-        }
+    for (const QString &id : Profile::storedIds(*Settings::self()->sharedConfig())) {
+        ids.insert(id);
     }
     QJsonObject profiles;
     for (const QString &id : std::as_const(ids)) {
