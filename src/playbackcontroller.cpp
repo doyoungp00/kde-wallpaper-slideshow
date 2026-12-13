@@ -132,12 +132,12 @@ bool PlaybackController::animationsRunning() const
 
 bool PlaybackController::videoPlaying() const
 {
-    return m_animationsRunning && m_kind == QLatin1String("video");
+    return m_animationsRunning && m_kind == Enums::MediaKind::Video;
 }
 
 bool PlaybackController::showingImage() const
 {
-    return m_kind == QLatin1String("image") || m_kind == QLatin1String("animated");
+    return m_kind == Enums::MediaKind::Image || m_kind == Enums::MediaKind::Animated;
 }
 
 qint64 PlaybackController::elapsedMs() const
@@ -217,33 +217,33 @@ void PlaybackController::relocate()
     }
 }
 
-QString PlaybackController::kindOf(const QString &path) const
+Enums::MediaKind PlaybackController::kindOf(const QString &path) const
 {
     switch (Library::kindOf(path)) {
     case Library::Kind::Video:
-        return QStringLiteral("video");
+        return Enums::MediaKind::Video;
     case Library::Kind::Image:
-        return QStringLiteral("image");
+        return Enums::MediaKind::Image;
     case Library::Kind::Animated:
         break;
     }
     const int entry = m_library->indexOf(path);
     if (entry < 0) {
-        return QStringLiteral("animated"); // not indexed yet; AnimatedImage shows stills too
+        return Enums::MediaKind::Animated; // not indexed yet; AnimatedImage shows stills too
     }
     const qint64 loop = m_library->at(entry).loopMs;
     if (loop == Library::LoopUnknown) {
         // Shown right away; the probe only refines the duration, since on a slow
         // share it reads the whole file.
         m_library->ensureProbed(entry);
-        return QStringLiteral("animated");
+        return Enums::MediaKind::Animated;
     }
-    return loop == Library::LoopStill ? QStringLiteral("image") : QStringLiteral("animated");
+    return loop == Library::LoopStill ? Enums::MediaKind::Image : Enums::MediaKind::Animated;
 }
 
 void PlaybackController::updateMedia()
 {
-    const QString kind = m_path.isEmpty() ? QString() : kindOf(m_path);
+    const Enums::MediaKind kind = m_path.isEmpty() ? Enums::MediaKind::None : kindOf(m_path);
     const QUrl url = m_path.isEmpty() ? QUrl() : QUrl::fromLocalFile(m_path);
     if (kind != m_kind || url != m_url) {
         m_kind = kind;

@@ -11,20 +11,21 @@ Item {
     property bool primary: false
     property bool front: false
     property string source
-    property string kind
+    property int kind: Enums.MediaKind.None
     property string path
     property bool hasVideo: false
 
-    readonly property Item media: kind === "video" ? video.item : loader.item
+    readonly property Item media: kind === Enums.MediaKind.Video ? video.item : loader.item
     readonly property bool ready: media ? media.ready === true : false
     readonly property bool failed: media ? media.failed === true : false
+    // By scaleMode.
     readonly property int fillMode: [Image.PreserveAspectCrop, Image.PreserveAspectFit, Image.Stretch][settings.scaleMode]
 
     function load(newUrl, newKind, newPath) {
         source = ""
         slot.kind = newKind
         slot.path = newPath
-        if (newKind === "video") {
+        if (newKind === Enums.MediaKind.Video) {
             hasVideo = true
         }
         source = newUrl
@@ -35,8 +36,8 @@ Item {
     Loader {
         id: loader
         anchors.fill: parent
-        active: slot.source !== "" && slot.kind !== "video" && slot.width > 0
-        sourceComponent: slot.kind === "animated" ? animatedComponent : imageComponent
+        active: slot.source !== "" && slot.kind !== Enums.MediaKind.Video && slot.width > 0
+        sourceComponent: slot.kind === Enums.MediaKind.Animated ? animatedComponent : imageComponent
     }
 
     // Kept once created: a player per file would be a new libmpv instance per file,
@@ -45,7 +46,7 @@ Item {
         id: video
         anchors.fill: parent
         active: slot.hasVideo && slot.width > 0
-        visible: slot.kind === "video"
+        visible: slot.kind === Enums.MediaKind.Video
         sourceComponent: videoComponent
     }
 
@@ -82,7 +83,7 @@ Item {
         id: videoComponent
         MpvVideo {
             readonly property bool ready: loaded
-            source: slot.kind === "video" ? slot.source : ""
+            source: slot.kind === Enums.MediaKind.Video ? slot.source : ""
             paused: !slot.front || !slot.controller.animationsRunning
             // Audio from the primary screen only, so mirrored screens don't echo.
             muted: !slot.front || !slot.primary || slot.settings.mute

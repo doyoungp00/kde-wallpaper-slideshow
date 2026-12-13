@@ -6,6 +6,7 @@
 #include <QUrl>
 #include <QtQmlIntegration>
 
+#include "enums.h"
 #include "playlist.h"
 
 class Library;
@@ -22,14 +23,14 @@ class PlaybackController : public QObject
     Q_PROPERTY(QString currentPath READ currentPath NOTIFY currentChanged)
     Q_PROPERTY(int currentRow READ currentRow NOTIFY currentChanged)
     Q_PROPERTY(QUrl currentUrl READ currentUrl NOTIFY currentMediaChanged)
-    Q_PROPERTY(QString currentKind READ currentKind NOTIFY currentMediaChanged)
+    Q_PROPERTY(Enums::MediaKind currentKind READ currentKind NOTIFY currentMediaChanged)
     // The items either side of the current one, for preloading.
     Q_PROPERTY(QString nextPath READ nextPath NOTIFY neighborsChanged)
     Q_PROPERTY(QUrl nextUrl READ nextUrl NOTIFY neighborsChanged)
-    Q_PROPERTY(QString nextKind READ nextKind NOTIFY neighborsChanged)
+    Q_PROPERTY(Enums::MediaKind nextKind READ nextKind NOTIFY neighborsChanged)
     Q_PROPERTY(QString previousPath READ previousPath NOTIFY neighborsChanged)
     Q_PROPERTY(QUrl previousUrl READ previousUrl NOTIFY neighborsChanged)
-    Q_PROPERTY(QString previousKind READ previousKind NOTIFY neighborsChanged)
+    Q_PROPERTY(Enums::MediaKind previousKind READ previousKind NOTIFY neighborsChanged)
     Q_PROPERTY(bool paused READ paused WRITE setPaused NOTIFY pausedChanged)
     Q_PROPERTY(bool animationsRunning READ animationsRunning NOTIFY animationsRunningChanged)
     Q_PROPERTY(double progress READ progress NOTIFY progressChanged)
@@ -59,7 +60,7 @@ public:
     {
         return m_url;
     }
-    QString currentKind() const
+    Enums::MediaKind currentKind() const
     {
         return m_kind;
     }
@@ -71,7 +72,7 @@ public:
     {
         return m_next.url;
     }
-    QString nextKind() const
+    Enums::MediaKind nextKind() const
     {
         return m_next.kind;
     }
@@ -83,7 +84,7 @@ public:
     {
         return m_previous.url;
     }
-    QString previousKind() const
+    Enums::MediaKind previousKind() const
     {
         return m_previous.kind;
     }
@@ -159,7 +160,7 @@ private:
     // Nearest row after (step 1) or before (step -1) from that isn't marked bad and
     // passes the filter.
     int findRow(int from, int step) const;
-    QString kindOf(const QString &path) const;
+    Enums::MediaKind kindOf(const QString &path) const;
     bool ticking() const;
 
     Library *m_library;
@@ -172,11 +173,11 @@ private:
     QString m_path;
     int m_row = -1;
     QUrl m_url;
-    QString m_kind;
+    Enums::MediaKind m_kind = Enums::MediaKind::None;
     struct Neighbor {
         QString path;
         QUrl url;
-        QString kind;
+        Enums::MediaKind kind = Enums::MediaKind::None;
         bool operator==(const Neighbor &) const = default;
     };
     Neighbor neighbor(int step) const;

@@ -4,7 +4,7 @@ ecm_add_test(tst_core.cpp TEST_NAME tst_core LINK_LIBRARIES slideshowcore Qt6::T
 ecm_add_test(bench_indexer.cpp TEST_NAME bench_indexer LINK_LIBRARIES slideshowcore Qt6::Test)
 
 # The playback controller with its settings class, outside the QML module.
-add_executable(tst_playback tst_playback.cpp ../src/playbackcontroller.cpp ../src/playlist.cpp)
+add_executable(tst_playback tst_playback.cpp ../src/playbackcontroller.cpp ../src/playlist.cpp ../src/enums.cpp)
 kconfig_add_kcfg_files(tst_playback ../src/profilesettings.kcfgc GENERATE_MOC)
 target_include_directories(tst_playback PRIVATE ../src)
 target_link_libraries(tst_playback PRIVATE slideshowcore Qt6::Test Qt6::Qml KF6::ConfigGui)

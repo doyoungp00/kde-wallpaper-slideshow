@@ -139,7 +139,7 @@ QQC2.ScrollView {
 
             ColorRow {
                 Kirigami.FormData.label: "Letterbox color:"
-                enabled: page.s.scaleMode === 1
+                enabled: page.s.scaleMode === Enums.ScaleMode.Fit
                 key: "letterboxColor"
             }
 

@@ -64,7 +64,7 @@ Window {
     }
 
     // The real wallpaper shows through until the first item is ready.
-    color: !front.ready ? "transparent" : profile.settings.scaleMode === 1 ? profile.settings.letterboxColor : "black"
+    color: !front.ready ? "transparent" : profile.settings.scaleMode === Enums.ScaleMode.Fit ? profile.settings.letterboxColor : "black"
     visible: false
 
     component Slot: MediaSlot {

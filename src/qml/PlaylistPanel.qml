@@ -21,7 +21,7 @@ Rectangle {
         itemMenu.popup()
     }
 
-    // By playlistSearchScope.
+    // By playlistSearchScope, in the order of Enums.PlaylistSearchScope.
     readonly property var searchScopes: [
         {icon: "view-list-tree", placeholder: "Search", tooltip: "Searching the full path"},
         {icon: "text-x-generic", placeholder: "Search file names", tooltip: "Searching file names only"},
@@ -91,7 +91,7 @@ Rectangle {
     // click interval, so jumping and scrolling don't move the item from under the
     // second click.
     function itemClicked(row) {
-        if (settings.playlistDoubleClick === 0) {
+        if (settings.playlistDoubleClick === Enums.PlaylistDoubleClick.Nothing) {
             controller.jumpTo(row)
         } else {
             clickDelay.row = row
@@ -101,10 +101,9 @@ Rectangle {
 
     function itemDoubleClicked(path) {
         clickDelay.stop()
-        // playlistDoubleClick: 0 nothing, 1 show in file manager, 2 open with default application
-        if (settings.playlistDoubleClick === 1) {
+        if (settings.playlistDoubleClick === Enums.PlaylistDoubleClick.ShowInFileManager) {
             App.revealFile(path)
-        } else if (settings.playlistDoubleClick === 2) {
+        } else if (settings.playlistDoubleClick === Enums.PlaylistDoubleClick.OpenWithDefaultApplication) {
             App.openFile(path)
         }
     }
@@ -121,7 +120,8 @@ Rectangle {
         }
     }
 
-    // Breeze's view colors, for the Light and Dark choices of playlistTheme.
+    // Breeze's view colors, by playlistTheme in the order of Enums.PlaylistTheme: none
+    // for System, then Light and Dark.
     readonly property var schemes: [null, {
             background: "#ffffff", text: "#232629", disabledText: "#707d8a", negativeText: "#da4453",
             highlight: "#3daee9", highlightedText: "#ffffff"
@@ -199,7 +199,7 @@ Rectangle {
                 readonly property var scope: panel.searchScopes[panel.settings.playlistSearchScope]
                 icon.name: scope.icon
                 // Lit while the search leaves part of the path out.
-                checked: panel.settings.playlistSearchScope !== 0
+                checked: panel.settings.playlistSearchScope !== Enums.PlaylistSearchScope.FullPath
                 onClicked: panel.changeSearch(() => panel.settings.playlistSearchScope = (panel.settings.playlistSearchScope + 1) % panel.searchScopes.length)
                 ToolTip.text: scope.tooltip + " (click to switch)"
             }
@@ -287,7 +287,7 @@ Rectangle {
                         }
                     }
                     onDoubleClicked: event => {
-                        if (event.button === Qt.LeftButton && panel.settings.playlistDoubleClick !== 0) {
+                        if (event.button === Qt.LeftButton && panel.settings.playlistDoubleClick !== Enums.PlaylistDoubleClick.Nothing) {
                             panel.itemDoubleClicked(row.path)
                         } else {
                             // Taken as a second single click.

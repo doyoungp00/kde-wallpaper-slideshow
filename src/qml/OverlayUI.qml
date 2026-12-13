@@ -53,9 +53,11 @@ Window {
         visible: root.settings.playlistVisible
         width: Math.min(root.settings.playlistWidth, root.width - root.settings.playlistMarginX * 2)
         height: Math.min(root.settings.playlistHeight, root.height - root.settings.playlistMarginY * 2)
-        // playlistCorner: 0 top left, 1 top right, 2 bottom left, 3 bottom right
-        x: root.settings.playlistCorner % 2 ? root.width - width - root.settings.playlistMarginX : root.settings.playlistMarginX
-        y: root.settings.playlistCorner >= 2 ? root.height - height - root.settings.playlistMarginY : root.settings.playlistMarginY
+        readonly property int corner: root.settings.playlistCorner
+        readonly property bool atRight: corner === Enums.PlaylistCorner.TopRight || corner === Enums.PlaylistCorner.BottomRight
+        readonly property bool atBottom: corner === Enums.PlaylistCorner.BottomLeft || corner === Enums.PlaylistCorner.BottomRight
+        x: atRight ? root.width - width - root.settings.playlistMarginX : root.settings.playlistMarginX
+        y: atBottom ? root.height - height - root.settings.playlistMarginY : root.settings.playlistMarginY
     }
 
     component Bar: EdgeBar {
