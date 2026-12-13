@@ -107,7 +107,7 @@ bool Library::merge(const QStringList &scannedPaths, const QString &anchorPath)
         }
     }
 
-    std::mt19937_64 rng(m_seed ^ quint64(m_entries.size()) << 32 ^ quint64(added.size()));
+    std::mt19937_64 rng(m_seed ^ (quint64(m_entries.size()) << 32) ^ quint64(added.size()));
     const qsizetype span = survivors.size() - base + 1;
     QList<std::pair<qsizetype, QString>> inserts;
     inserts.reserve(added.size());
@@ -179,6 +179,7 @@ void Library::ensureProbed(int index)
             return;
         }
         if (loop) {
+            static_assert(MediaProbe::Still == LoopStill, "a probe result is stored as is");
             setLoopMs(i, *loop);
         } else {
             setBad(i, true);
