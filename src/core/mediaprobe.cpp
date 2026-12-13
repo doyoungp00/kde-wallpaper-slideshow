@@ -21,6 +21,36 @@ bool skipSubBlocks(QIODevice &d)
     }
 }
 
+// Skips the colour table announced by the packed flags byte of a GIF screen or
+// image descriptor.
+void skipColorTable(QIODevice &d, quint8 flags)
+{
+    if (flags & 0x80) {
+        d.skip(3 * (1 << ((flags & 7) + 1)));
+    }
+}
+
+// Reads a GIF extension after its 0x21 introducer, taking the frame delay from a
+// graphic control extension. False when the data ends.
+bool readExtension(QIODevice &d, int &delayCs)
+{
+    char label;
+    if (!d.getChar(&label)) {
+        return false;
+    }
+    if (quint8(label) == 0xF9) {
+        char size;
+        if (!d.getChar(&size)) {
+            return false;
+        }
+        const QByteArray gce = d.read(quint8(size));
+        if (gce.size() >= 3) {
+            delayCs = quint8(gce[1]) | quint8(gce[2]) << 8;
+        }
+    }
+    return skipSubBlocks(d);
+}
+
 quint32 le24(const char *p)
 {
     return quint8(p[0]) | quint8(p[1]) << 8 | quint8(p[2]) << 16;
@@ -40,10 +70,7 @@ std::optional<qint64> gifLoopMs(QIODevice &d)
     if (header.size() < 13 || !(header.startsWith("GIF87a") || header.startsWith("GIF89a"))) {
         return std::nullopt;
     }
-    const quint8 screenFlags = header[10];
-    if (screenFlags & 0x80) {
-        d.skip(3 * (1 << ((screenFlags & 7) + 1)));
-    }
+    skipColorTable(d, quint8(header[10]));
 
     int frames = 0;
     qint64 totalCs = 0;
@@ -54,21 +81,7 @@ std::optional<qint64> gifLoopMs(QIODevice &d)
             break; // Truncated; count the frames seen so far.
         }
         if (quint8(introducer) == 0x21) {
-            char label;
-            if (!d.getChar(&label)) {
-                break;
-            }
-            if (quint8(label) == 0xF9) {
-                char size;
-                if (!d.getChar(&size)) {
-                    break;
-                }
-                const QByteArray gce = d.read(quint8(size));
-                if (gce.size() >= 3) {
-                    delayCs = quint8(gce[1]) | quint8(gce[2]) << 8;
-                }
-            }
-            if (!skipSubBlocks(d)) {
+            if (!readExtension(d, delayCs)) {
                 break;
             }
         } else if (quint8(introducer) == 0x2C) {
@@ -76,10 +89,7 @@ std::optional<qint64> gifLoopMs(QIODevice &d)
             if (desc.size() < 9) {
                 break;
             }
-            const quint8 flags = desc[8];
-            if (flags & 0x80) {
-                d.skip(3 * (1 << ((flags & 7) + 1)));
-            }
+            skipColorTable(d, quint8(desc[8]));
             d.skip(1); // LZW minimum code size
             ++frames;
             // Browsers and Qt treat 0 and 1 cs as 10 cs.
