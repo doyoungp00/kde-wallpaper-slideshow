@@ -167,7 +167,9 @@ Rectangle {
                 placeholderText: panel.searchScopes[panel.settings.playlistSearchScope].placeholder
                                  + (panel.controller.filterRegex ? " (regular expression)" : "")
                 color: panel.controller.filterValid ? Kirigami.Theme.textColor : Kirigami.Theme.negativeTextColor
-                text: panel.controller.filter
+                // Not bound: typing leads the filter by the typing delay. The Connections
+                // below copy in changes made elsewhere.
+                Component.onCompleted: text = panel.controller.filter
                 onTextEdited: filterDelay.restart()
                 // Clears the field too: when the filter is already empty, setting it
                 // changes nothing, and the typing delay would apply the text later.
