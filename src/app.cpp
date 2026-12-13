@@ -299,8 +299,8 @@ void App::updateViews()
             ScreenView view;
             view.profile = profile;
             // Created in this order so the overlay stacks above the slideshow.
-            view.slideshow = createLayerWindow("ScreenRenderer", screen, profile);
-            view.overlay = createLayerWindow("OverlayUI", screen, profile);
+            view.slideshow = createLayerWindow(Layer::Slideshow, screen, profile);
+            view.overlay = createLayerWindow(Layer::Overlay, screen, profile);
             it = m_views.insert(screen, view);
         }
         for (QQuickWindow *window : {it->slideshow.data(), it->overlay.data()}) {
@@ -327,9 +327,10 @@ void App::destroyAllViews()
     }
 }
 
-QQuickWindow *App::createLayerWindow(const char *type, QScreen *screen, Profile *profile)
+QQuickWindow *App::createLayerWindow(Layer kind, QScreen *screen, Profile *profile)
 {
-    const bool overlay = qstrcmp(type, "OverlayUI") == 0;
+    const bool overlay = kind == Layer::Overlay;
+    const char *type = overlay ? "OverlayUI" : "ScreenRenderer";
     QVariantMap properties{{QStringLiteral("profile"), QVariant::fromValue(profile)}};
     if (!overlay) {
         properties.insert(QStringLiteral("primary"), screen == QGuiApplication::primaryScreen());
@@ -389,9 +390,7 @@ void App::updateSuspension()
 void App::leaveForSleepOrLock()
 {
     if (Settings::pauseOnSleepOrLock()) {
-        for (const Profile *profile : std::as_const(m_profiles)) {
-            profile->controller()->setPaused(true);
-        }
+        setPaused(true);
     }
     if (Settings::hideOnSleepOrLock()) {
         setOverlayHidden(true);
@@ -658,8 +657,9 @@ void App::updateFullscreenWatch()
         return;
     }
 
-    QDir().mkpath(QStandardPaths::writableLocation(QStandardPaths::CacheLocation));
-    const QString path = QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/kwin-fullscreen.js");
+    const QString cacheDir = QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
+    QDir().mkpath(cacheDir);
+    const QString path = cacheDir + QStringLiteral("/kwin-fullscreen.js");
     QFile file(path);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
         return;

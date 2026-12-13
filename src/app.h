@@ -122,7 +122,11 @@ private:
     void updateViews();
     void destroyView(QScreen *screen);
     void destroyAllViews();
-    QQuickWindow *createLayerWindow(const char *type, QScreen *screen, Profile *profile);
+    enum class Layer {
+        Slideshow, // ScreenRenderer.qml, under the desktop's windows and panels
+        Overlay, // OverlayUI.qml, the playlist and controls above it
+    };
+    QQuickWindow *createLayerWindow(Layer kind, QScreen *screen, Profile *profile);
     // Suspends the profiles that shouldn't play, and holds the sleep and screen
     // inhibitions while any of them plays (or, optionally, is paused on a playing video or an image).
     void updateSuspension();
