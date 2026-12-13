@@ -169,7 +169,13 @@ Rectangle {
                 color: panel.controller.filterValid ? Kirigami.Theme.textColor : Kirigami.Theme.negativeTextColor
                 text: panel.controller.filter
                 onTextEdited: filterDelay.restart()
-                Keys.onEscapePressed: panel.controller.filter = ""
+                // Clears the field too: when the filter is already empty, setting it
+                // changes nothing, and the typing delay would apply the text later.
+                Keys.onEscapePressed: {
+                    filterDelay.stop()
+                    text = ""
+                    panel.controller.filter = ""
+                }
                 // Drawn by hand: Breeze paints fields opaque, and this one fades with the
                 // panel while its text stays solid.
                 background: Rectangle {
