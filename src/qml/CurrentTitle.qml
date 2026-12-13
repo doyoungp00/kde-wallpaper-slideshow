@@ -10,7 +10,7 @@ Item {
 
     required property PlaybackController controller
     required property ProfileSettings settings
-    readonly property bool onHover: settings.titleShowOnHover
+    readonly property bool showOnHover: settings.titleShowOnHover
     property bool hovered: false
     // Around the text, so the pointer reveals it a little before reaching it.
     readonly property int reach: 16
@@ -32,7 +32,7 @@ Item {
         color: title.settings.titleColor
         style: title.settings.titleOutline ? Text.Outline : Text.Normal
         styleColor: title.settings.titleOutlineColor
-        opacity: !title.onHover || title.hovered ? 1 : 0
+        opacity: !title.showOnHover || title.hovered ? 1 : 0
         layer.enabled: title.settings.titleShadow
         layer.effect: MultiEffect {
             shadowEnabled: true
@@ -48,7 +48,7 @@ Item {
     }
 
     HoverHandler {
-        enabled: title.onHover
+        enabled: title.showOnHover
         onHoveredChanged: title.hovered = hovered
     }
 }

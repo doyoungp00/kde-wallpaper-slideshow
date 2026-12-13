@@ -13,7 +13,7 @@ Window {
 
     // Changes whenever an input rectangle moves, resizes or toggles.
     readonly property string maskKey: [playlist.visible, playlist.menuOpen, playlist.x, playlist.y, playlist.width, playlist.height,
-                                       currentTitle.visible && currentTitle.onHover, currentTitle.x, currentTitle.y, currentTitle.width, currentTitle.height]
+                                       currentTitle.visible && currentTitle.showOnHover, currentTitle.x, currentTitle.y, currentTitle.width, currentTitle.height]
         .concat(bars.map(b => [b.visible, b.x, b.y, b.width, b.height].join())).join()
 
     function updateMask() {
@@ -29,7 +29,7 @@ Window {
             }
         }
         // Shown all the time, the filename lets clicks through; on hover it must see the pointer.
-        if (currentTitle.visible && currentTitle.onHover) {
+        if (currentTitle.visible && currentTitle.showOnHover) {
             rects.push(Qt.rect(currentTitle.x, currentTitle.y, currentTitle.width, currentTitle.height))
         }
         App.setInputRegion(root, rects)
@@ -58,10 +58,15 @@ Window {
         y: root.settings.playlistCorner >= 2 ? root.height - height - root.settings.playlistMarginY : root.settings.playlistMarginY
     }
 
-    EdgeBar { id: topBar; controller: root.profile.controller; settings: root.settings; edge: Qt.TopEdge; visible: root.settings.edgeTop }
-    EdgeBar { id: bottomBar; controller: root.profile.controller; settings: root.settings; edge: Qt.BottomEdge; visible: root.settings.edgeBottom }
-    EdgeBar { id: leftBar; controller: root.profile.controller; settings: root.settings; edge: Qt.LeftEdge; visible: root.settings.edgeLeft }
-    EdgeBar { id: rightBar; controller: root.profile.controller; settings: root.settings; edge: Qt.RightEdge; visible: root.settings.edgeRight }
+    component Bar: EdgeBar {
+        controller: root.profile.controller
+        settings: root.settings
+    }
+
+    Bar { id: topBar; edge: Qt.TopEdge; visible: root.settings.edgeTop }
+    Bar { id: bottomBar; edge: Qt.BottomEdge; visible: root.settings.edgeBottom }
+    Bar { id: leftBar; edge: Qt.LeftEdge; visible: root.settings.edgeLeft }
+    Bar { id: rightBar; edge: Qt.RightEdge; visible: root.settings.edgeRight }
 
     Component.onCompleted: updateMask()
 }
