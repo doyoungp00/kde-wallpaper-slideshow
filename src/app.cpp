@@ -1,15 +1,14 @@
 #include "app.h"
 #include "autosave.h"
+#include "desktopintegration.h"
 #include "core/iogate.h"
 #include "settingsio.h"
 
 #include <KConfigGroup>
-#include <KIO/OpenUrlJob>
 #include <KNotification>
 #include <LayerShellQt/Window>
 #include <QDBusConnection>
 #include <QDBusInterface>
-#include <QDBusPendingCallWatcher>
 #include <QDBusReply>
 #include <QDir>
 #include <QFile>
@@ -27,20 +26,6 @@ namespace
 App *s_instance = nullptr;
 
 const QString KWinScriptName = QStringLiteral("kde-wallpaper-slideshow-fullscreen");
-
-// Opens url in the user's default application for its type. Unlike
-// QDesktopServices, which goes through the desktop portal in recent Qt, this
-// skips the portal's application chooser and follows mimeapps.list directly.
-void openWithDefaultApplication(const QUrl &url)
-{
-    auto *job = new KIO::OpenUrlJob(url);
-    QObject::connect(job, &KJob::result, job, [url](KJob *job) {
-        if (job->error()) {
-            qWarning("Cannot open %s: %s", qPrintable(url.toDisplayString()), qPrintable(job->errorString()));
-        }
-    });
-    job->start();
-}
 
 // Takes or releases a freedesktop Inhibit(application, reason) / UnInhibit(cookie) inhibition.
 void setInhibited(const QString &service, const QString &path, bool on, uint &cookie)
@@ -535,25 +520,12 @@ QString App::importSettings(const QUrl &file)
 
 void App::revealFile(const QString &path)
 {
-    const QUrl url = QUrl::fromLocalFile(path);
-    QDBusMessage message = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.FileManager1"),
-                                                          QStringLiteral("/org/freedesktop/FileManager1"),
-                                                          QStringLiteral("org.freedesktop.FileManager1"),
-                                                          QStringLiteral("ShowItems"));
-    message << QStringList{url.toString()} << QString();
-    auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(message), this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this, [url](QDBusPendingCallWatcher *call) {
-        if (call->isError()) {
-            qWarning("Cannot reveal %s: %s", qPrintable(url.toLocalFile()), qPrintable(call->error().message()));
-            openWithDefaultApplication(url.adjusted(QUrl::RemoveFilename));
-        }
-        call->deleteLater();
-    });
+    DesktopIntegration::revealFile(path, this);
 }
 
 void App::openFile(const QString &path)
 {
-    openWithDefaultApplication(QUrl::fromLocalFile(path));
+    DesktopIntegration::openWithDefaultApplication(QUrl::fromLocalFile(path));
 }
 
 void App::setInputRegion(QWindow *window, const QVariantList &rects)
@@ -688,24 +660,7 @@ report();
 
 void App::writeAutostart()
 {
-    const QString dir = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + QStringLiteral("/autostart");
-    const QString path = dir + QLatin1Char('/') + QGuiApplication::desktopFileName() + QStringLiteral(".desktop");
-    if (!Settings::autostart()) {
-        QFile::remove(path);
-        return;
-    }
-    QDir().mkpath(dir);
-    QFile file(path);
-    if (file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        file.write(QStringLiteral("[Desktop Entry]\n"
-                                  "Type=Application\n"
-                                  "Name=Wallpaper Slideshow\n"
-                                  "Exec=%1\n"
-                                  "Icon=preferences-desktop-wallpaper\n"
-                                  "X-KDE-autostart-phase=2\n")
-                       .arg(QCoreApplication::applicationFilePath())
-                       .toUtf8());
-    }
+    DesktopIntegration::writeAutostart(Settings::autostart());
 }
 
 void App::writeState(KSharedConfig &config)

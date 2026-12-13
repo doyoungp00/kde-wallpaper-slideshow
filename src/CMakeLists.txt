@@ -11,6 +11,7 @@ qt_add_executable(kde-wallpaper-slideshow
     main.cpp
     app.cpp
     dbusinterface.cpp
+    desktopintegration.cpp
     imageprovider.cpp
     mpvvideo.cpp
     playbackcontroller.cpp
