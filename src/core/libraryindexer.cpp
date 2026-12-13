@@ -1,5 +1,6 @@
 #include "libraryindexer.h"
 #include "iogate.h"
+#include "mediatypes.h"
 
 #include <QCoreApplication>
 #include <QFile>
@@ -9,7 +10,6 @@
 #include <QtConcurrentRun>
 
 #include <dirent.h>
-#include <strings.h>
 #include <sys/stat.h>
 
 #include <algorithm>
@@ -23,13 +23,8 @@ bool hasMediaExtension(const char *name, bool includeVideo)
     if (!dot) {
         return false;
     }
-    const char *ext = dot + 1;
-    for (const char *e : {"png", "jpg", "jpeg", "gif", "webp"}) {
-        if (strcasecmp(ext, e) == 0) {
-            return true;
-        }
-    }
-    return includeVideo && (strcasecmp(ext, "mp4") == 0 || strcasecmp(ext, "webm") == 0);
+    const std::optional<MediaTypes::Kind> kind = MediaTypes::kindOfExtension(dot + 1);
+    return kind && (includeVideo || *kind != MediaTypes::Kind::Video);
 }
 
 struct Listing {

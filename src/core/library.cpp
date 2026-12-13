@@ -29,13 +29,7 @@ Library::Library(QObject *parent)
 Library::Kind Library::kindOf(const QString &path)
 {
     const QStringView ext = QStringView(path).mid(path.lastIndexOf(QLatin1Char('.')) + 1);
-    if (ext.compare(QLatin1String("mp4"), Qt::CaseInsensitive) == 0 || ext.compare(QLatin1String("webm"), Qt::CaseInsensitive) == 0) {
-        return Kind::Video;
-    }
-    if (ext.compare(QLatin1String("gif"), Qt::CaseInsensitive) == 0 || ext.compare(QLatin1String("webp"), Qt::CaseInsensitive) == 0) {
-        return Kind::Animated;
-    }
-    return Kind::Image;
+    return MediaTypes::kindOfExtension(ext).value_or(Kind::Image);
 }
 
 void Library::reset(const QStringList &folders, const QStringList &sortedPaths, quint64 seed)

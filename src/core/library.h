@@ -1,5 +1,7 @@
 #pragma once
 
+#include "mediatypes.h"
+
 #include <QHash>
 #include <QList>
 #include <QObject>
@@ -30,7 +32,7 @@ public:
     static constexpr qint64 LoopUnknown = -2;
     static constexpr qint64 LoopStill = -1;
 
-    enum class Kind { Image, Animated, Video };
+    using Kind = MediaTypes::Kind;
 
     struct Entry {
         QString path; // absolute
