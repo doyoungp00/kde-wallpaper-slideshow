@@ -91,6 +91,8 @@ void PlaybackController::applyFilter()
 {
     int role = Playlist::InnerPathRole;
     switch (m_settings->playlistSearchScope()) {
+    case ProfileSettings::EnumPlaylistSearchScope::FullPath:
+        break;
     case ProfileSettings::EnumPlaylistSearchScope::FileNames:
         role = Playlist::NameRole;
         break;
@@ -210,8 +212,7 @@ void PlaybackController::relocate()
     } else if (!m_fallbackPath.isEmpty() && m_playlist->rowOf(m_fallbackPath) >= 0) {
         setCurrent(m_fallbackPath);
     } else {
-        const int first = findRow(-1, 1);
-        setCurrent(first >= 0 ? m_playlist->pathAt(first) : QString());
+        showRow(findRow(-1, 1));
     }
 }
 
@@ -296,28 +297,29 @@ int PlaybackController::findRow(int from, int step) const
     return -1;
 }
 
+void PlaybackController::showRow(int row)
+{
+    setCurrent(row >= 0 ? m_playlist->pathAt(row) : QString());
+}
+
 void PlaybackController::next()
 {
-    const int row = findRow(m_row, 1);
-    setCurrent(row >= 0 ? m_playlist->pathAt(row) : QString());
+    showRow(findRow(m_row, 1));
 }
 
 void PlaybackController::previous()
 {
-    const int row = findRow(m_row < 0 ? 0 : m_row, -1);
-    setCurrent(row >= 0 ? m_playlist->pathAt(row) : QString());
+    showRow(findRow(m_row < 0 ? 0 : m_row, -1));
 }
 
 void PlaybackController::first()
 {
-    const int row = findRow(-1, 1);
-    setCurrent(row >= 0 ? m_playlist->pathAt(row) : QString());
+    showRow(findRow(-1, 1));
 }
 
 void PlaybackController::last()
 {
-    const int row = findRow(0, -1);
-    setCurrent(row >= 0 ? m_playlist->pathAt(row) : QString());
+    showRow(findRow(0, -1));
 }
 
 void PlaybackController::jumpTo(int row)

@@ -148,6 +148,8 @@ Q_SIGNALS:
 
 private:
     void setCurrent(const QString &path, qint64 elapsedMs = 0);
+    // Shows the item at row, or nothing when row is -1.
+    void showRow(int row);
     void relocate();
     void updateMedia();
     void updateNeighbors();
