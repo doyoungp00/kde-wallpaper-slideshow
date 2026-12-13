@@ -1,5 +1,6 @@
 #include "imageprovider.h"
 #include "core/iogate.h"
+#include "profilesettings.h"
 
 #include <QBuffer>
 #include <QFile>
@@ -89,7 +90,7 @@ private:
             // Cover and stretch need every target pixel covered; fit needs the whole image inside.
             const qreal sx = qreal(m_target.width()) / size.width();
             const qreal sy = qreal(m_target.height()) / size.height();
-            const qreal scale = m_mode == 1 ? std::min(sx, sy) : std::max(sx, sy);
+            const qreal scale = m_mode == ProfileSettings::EnumScaleMode::Fit ? std::min(sx, sy) : std::max(sx, sy);
             if (scale < 1) {
                 QSize scaled = (QSizeF(size) * scale).toSize().expandedTo({1, 1});
                 if (reader.transformation() & QImageIOHandler::TransformationRotate90) {

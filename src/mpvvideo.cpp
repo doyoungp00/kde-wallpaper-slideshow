@@ -1,4 +1,5 @@
 #include "mpvvideo.h"
+#include "profilesettings.h"
 
 #include <MpvController>
 
@@ -13,7 +14,7 @@ MpvVideo::MpvVideo(QQuickItem *parent)
         setPropertyAsync(QStringLiteral("pause"), m_paused);
         setPropertyAsync(QStringLiteral("mute"), m_muted);
         setPropertyAsync(QStringLiteral("volume"), m_volume);
-        applyScaleMode();
+        applyDisplayProperties();
         m_ready = true;
         load();
     });
@@ -103,7 +104,7 @@ void MpvVideo::setScaleMode(int mode)
     if (m_scaleMode != mode) {
         m_scaleMode = mode;
         if (m_ready) {
-            applyScaleMode();
+            applyDisplayProperties();
         }
         Q_EMIT scaleModeChanged();
     }
@@ -114,16 +115,17 @@ void MpvVideo::setBackground(const QColor &color)
     if (m_background != color) {
         m_background = color;
         if (m_ready) {
-            applyScaleMode();
+            applyDisplayProperties();
         }
         Q_EMIT backgroundChanged();
     }
 }
 
-void MpvVideo::applyScaleMode()
+void MpvVideo::applyDisplayProperties()
 {
-    setPropertyAsync(QStringLiteral("keepaspect"), m_scaleMode != 2);
-    setPropertyAsync(QStringLiteral("panscan"), m_scaleMode == 0 ? 1.0 : 0.0);
+    using Mode = ProfileSettings::EnumScaleMode;
+    setPropertyAsync(QStringLiteral("keepaspect"), m_scaleMode != Mode::Stretch);
+    setPropertyAsync(QStringLiteral("panscan"), m_scaleMode == Mode::Cover ? 1.0 : 0.0);
     setPropertyAsync(QStringLiteral("background-color"), m_background.name());
 }
 

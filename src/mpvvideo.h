@@ -76,7 +76,8 @@ Q_SIGNALS:
     void durationReported(qint64 durationMs);
 
 private:
-    void applyScaleMode();
+    // Applies scaleMode and background to mpv.
+    void applyDisplayProperties();
     void load();
     void setLoaded(bool loaded);
     void setFailed(bool failed);
