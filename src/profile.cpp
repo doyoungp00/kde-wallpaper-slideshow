@@ -47,6 +47,19 @@ QString stateGroup(const QString &id)
 {
     return QStringLiteral("Playback-") + id;
 }
+
+// Entries of a profile's playback state group, read back by the constructor.
+namespace StateKey
+{
+constexpr char Folders[] = "folders";
+constexpr char ShuffleSeed[] = "shuffleSeed";
+constexpr char CurrentPath[] = "currentPath";
+constexpr char ElapsedMs[] = "elapsedMs";
+constexpr char Row[] = "row";
+constexpr char Paused[] = "paused";
+constexpr char Filter[] = "filter";
+constexpr char FilterRegex[] = "filterRegex";
+}
 }
 
 Profile::Profile(const QString &id, const QString &title, const KSharedConfig &state, QObject *parent)
@@ -98,16 +111,16 @@ Profile::Profile(const QString &id, const QString &title, const KSharedConfig &s
     connect(m_settings, &ProfileSettings::videoEnabledChanged, this, &Profile::startScan);
 
     const KConfigGroup saved = state.group(stateGroup(id));
-    m_seed = saved.readEntry("shuffleSeed", quint64(0));
+    m_seed = saved.readEntry(StateKey::ShuffleSeed, quint64(0));
     if (m_seed == 0) {
         m_seed = newSeed();
     }
     startLibrary();
-    if (saved.exists() && saved.readEntry("folders", QStringList()) == folders()) {
-        m_controller->setPaused(saved.readEntry("paused", false));
-        m_controller->setFilterRegex(saved.readEntry("filterRegex", false));
-        m_controller->setFilter(saved.readEntry("filter", QString()));
-        m_controller->restore(saved.readEntry("currentPath", QString()), saved.readEntry("elapsedMs", qint64(0)), saved.readEntry("row", 0));
+    if (saved.exists() && saved.readEntry(StateKey::Folders, QStringList()) == folders()) {
+        m_controller->setPaused(saved.readEntry(StateKey::Paused, false));
+        m_controller->setFilterRegex(saved.readEntry(StateKey::FilterRegex, false));
+        m_controller->setFilter(saved.readEntry(StateKey::Filter, QString()));
+        m_controller->restore(saved.readEntry(StateKey::CurrentPath, QString()), saved.readEntry(StateKey::ElapsedMs, qint64(0)), saved.readEntry(StateKey::Row, 0));
     } else {
         m_controller->first();
     }
@@ -250,14 +263,14 @@ void Profile::reshuffle()
 void Profile::writeState(KSharedConfig &state) const
 {
     KConfigGroup group = state.group(stateGroup(m_id));
-    group.writeEntry("folders", folders());
-    group.writeEntry("shuffleSeed", m_seed);
-    group.writeEntry("currentPath", m_controller->currentPath());
-    group.writeEntry("elapsedMs", m_controller->elapsedMs());
-    group.writeEntry("row", m_controller->currentRow());
-    group.writeEntry("paused", m_controller->paused());
-    group.writeEntry("filter", m_controller->filter());
-    group.writeEntry("filterRegex", m_controller->filterRegex());
+    group.writeEntry(StateKey::Folders, folders());
+    group.writeEntry(StateKey::ShuffleSeed, m_seed);
+    group.writeEntry(StateKey::CurrentPath, m_controller->currentPath());
+    group.writeEntry(StateKey::ElapsedMs, m_controller->elapsedMs());
+    group.writeEntry(StateKey::Row, m_controller->currentRow());
+    group.writeEntry(StateKey::Paused, m_controller->paused());
+    group.writeEntry(StateKey::Filter, m_controller->filter());
+    group.writeEntry(StateKey::FilterRegex, m_controller->filterRegex());
 }
 
 void Profile::saveCache() const
