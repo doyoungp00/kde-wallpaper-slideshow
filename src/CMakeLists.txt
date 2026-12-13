@@ -56,6 +56,7 @@ target_link_libraries(kde-wallpaper-slideshow PRIVATE
     KF6::CoreAddons
     KF6::DBusAddons
     KF6::GlobalAccel
+    KF6::KIOGui
     KF6::Notifications
     KF6::StatusNotifierItem
     LayerShellQt::Interface

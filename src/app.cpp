@@ -4,13 +4,13 @@
 #include "settingsio.h"
 
 #include <KConfigGroup>
+#include <KIO/OpenUrlJob>
 #include <KNotification>
 #include <LayerShellQt/Window>
 #include <QDBusConnection>
 #include <QDBusInterface>
 #include <QDBusPendingCallWatcher>
 #include <QDBusReply>
-#include <QDesktopServices>
 #include <QDir>
 #include <QFile>
 #include <QGuiApplication>
@@ -27,6 +27,20 @@ namespace
 App *s_instance = nullptr;
 
 const QString KWinScriptName = QStringLiteral("kde-wallpaper-slideshow-fullscreen");
+
+// Opens url in the user's default application for its type. Unlike
+// QDesktopServices, which goes through the desktop portal in recent Qt, this
+// skips the portal's application chooser and follows mimeapps.list directly.
+void openWithDefaultApplication(const QUrl &url)
+{
+    auto *job = new KIO::OpenUrlJob(url);
+    QObject::connect(job, &KJob::result, job, [url](KJob *job) {
+        if (job->error()) {
+            qWarning("Cannot open %s: %s", qPrintable(url.toDisplayString()), qPrintable(job->errorString()));
+        }
+    });
+    job->start();
+}
 
 // Takes or releases a freedesktop Inhibit(application, reason) / UnInhibit(cookie) inhibition.
 void setInhibited(const QString &service, const QString &path, bool on, uint &cookie)
@@ -530,7 +544,7 @@ void App::revealFile(const QString &path)
     connect(watcher, &QDBusPendingCallWatcher::finished, this, [url](QDBusPendingCallWatcher *call) {
         if (call->isError()) {
             qWarning("Cannot reveal %s: %s", qPrintable(url.toLocalFile()), qPrintable(call->error().message()));
-            QDesktopServices::openUrl(url.adjusted(QUrl::RemoveFilename));
+            openWithDefaultApplication(url.adjusted(QUrl::RemoveFilename));
         }
         call->deleteLater();
     });
@@ -538,9 +552,7 @@ void App::revealFile(const QString &path)
 
 void App::openFile(const QString &path)
 {
-    if (!QDesktopServices::openUrl(QUrl::fromLocalFile(path))) {
-        qWarning("Cannot open %s", qPrintable(path));
-    }
+    openWithDefaultApplication(QUrl::fromLocalFile(path));
 }
 
 void App::setInputRegion(QWindow *window, const QVariantList &rects)
