@@ -31,6 +31,8 @@ class App : public QObject
     Q_PROPERTY(bool overlayHidden READ overlayHidden WRITE setOverlayHidden NOTIFY overlayHiddenChanged)
     Q_PROPERTY(bool animatedWebpSupported READ animatedWebpSupported CONSTANT)
     Q_PROPERTY(QStringList screenNames READ screenNames NOTIFY screensChanged)
+    // Whether this build can update itself; package builds leave it to the package manager.
+    Q_PROPERTY(bool autoUpdateSupported READ autoUpdateSupported CONSTANT)
 
 public:
     explicit App(QQmlEngine *engine, QObject *parent = nullptr);
@@ -67,6 +69,7 @@ public:
     }
     void setOverlayHidden(bool hidden);
     bool animatedWebpSupported() const;
+    bool autoUpdateSupported() const;
     QStringList screenNames() const;
     // "<number>. <filename>" of the primary screen's item; just the filename when it
     // isn't in the playlist, empty when nothing is shown.
@@ -130,11 +133,16 @@ private:
     void leaveForSleepOrLock();
     void updateFullscreenWatch();
     void writeAutostart();
+    // Starts or stops the update checks to match the autoUpdate setting.
+    void updateUpdateCheck();
+    // Runs the updater in its own systemd unit, so it outlives the app it restarts.
+    void runUpdater();
     void writeState(KSharedConfig &config);
 
     QQmlEngine *m_engine;
     StateStore m_state;
     QTimer m_elapsedSave;
+    QTimer m_updateCheck;
     SessionWatcher m_session;
 
     QHash<QString, Profile *> m_profiles;

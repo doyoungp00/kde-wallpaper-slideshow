@@ -177,6 +177,12 @@ Kirigami.ApplicationWindow {
                             key: "watchChanges"
                         }
 
+                        SettingCheckBox {
+                            text: "Update automatically to new releases"
+                            key: "autoUpdate"
+                            visible: App.autoUpdateSupported
+                        }
+
                         Kirigami.Separator {
                             Kirigami.FormData.isSection: true
                             Kirigami.FormData.label: "Power"

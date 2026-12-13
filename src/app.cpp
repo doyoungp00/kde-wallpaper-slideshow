@@ -15,6 +15,7 @@
 #include <QGuiApplication>
 #include <QJsonObject>
 #include <QMovie>
+#include <QProcess>
 #include <QQmlComponent>
 #include <QQmlEngine>
 #include <QScreen>
@@ -69,6 +70,14 @@ App::App(QQmlEngine *engine, QObject *parent)
     connect(s, &Settings::preventWhilePausedVideoChanged, this, &App::updateSuspension);
     connect(s, &Settings::preventWhilePausedImageChanged, this, &App::updateSuspension);
     connect(s, &Settings::autostartChanged, this, &App::writeAutostart);
+    connect(s, &Settings::autoUpdateChanged, this, &App::updateUpdateCheck);
+
+    // The first check waits for the session to settle, then one runs a day.
+    m_updateCheck.setInterval(std::chrono::minutes(10));
+    connect(&m_updateCheck, &QTimer::timeout, this, [this] {
+        m_updateCheck.setInterval(std::chrono::hours(24));
+        runUpdater();
+    });
 
     connect(qApp, &QGuiApplication::screenAdded, this, [this] {
         updateProfiles();
@@ -152,6 +161,14 @@ void App::start()
 
     writeAutostart();
     updateFullscreenWatch();
+    updateUpdateCheck();
+    const QString lastVersion = general.readEntry("version", QString());
+    if (!lastVersion.isEmpty() && lastVersion != QLatin1String(PROJECT_VERSION)) {
+        KNotification::event(KNotification::Notification,
+                             QStringLiteral("Wallpaper Slideshow"),
+                             QStringLiteral("Updated to version %1").arg(QLatin1String(PROJECT_VERSION)),
+                             QStringLiteral("preferences-desktop-wallpaper"));
+    }
     m_elapsedSave.start();
 
     const bool folderError = std::any_of(m_profiles.cbegin(), m_profiles.cend(), [](const Profile *p) {
@@ -612,7 +629,42 @@ void App::writeState(KSharedConfig &config)
     general.writeEntry("windowVisible", m_settingsWindow && m_settingsWindow->isVisible());
     general.writeEntry("running", m_running);
     general.writeEntry("overlayHidden", m_hidden);
+    general.writeEntry("version", QStringLiteral(PROJECT_VERSION));
     for (const Profile *profile : std::as_const(m_profiles)) {
         profile->writeState(config);
     }
+}
+
+bool App::autoUpdateSupported() const
+{
+#ifdef UPDATER_PATH
+    return true;
+#else
+    return false;
+#endif
+}
+
+void App::updateUpdateCheck()
+{
+    if (!autoUpdateSupported() || !Settings::autoUpdate()) {
+        m_updateCheck.stop();
+    } else if (!m_updateCheck.isActive()) {
+        m_updateCheck.start();
+    }
+}
+
+void App::runUpdater()
+{
+#ifdef UPDATER_PATH
+    // Its output goes to the journal under this unit; --collect drops the unit even
+    // after a failed run, so the next one can reuse the name.
+    const QStringList args{QStringLiteral("--user"),
+                           QStringLiteral("--collect"),
+                           QStringLiteral("--quiet"),
+                           QStringLiteral("--unit=kde-wallpaper-slideshow-update"),
+                           QStringLiteral(UPDATER_PATH)};
+    if (!QProcess::startDetached(QStringLiteral("systemd-run"), args)) {
+        qWarning("Cannot start the updater with systemd-run");
+    }
+#endif
 }

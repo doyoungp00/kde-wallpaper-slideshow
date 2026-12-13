@@ -91,6 +91,26 @@ busctl --user call io.github.kde-wallpaper-slideshow /Slideshow \
 Methods: `next`, `previous`, `first`, `last`, `togglePause`, `toggleHidden`,
 `jumpTo(n)`, `showSettings`, `quit`.
 
+## Updates
+
+A copy built as above updates itself. Ten minutes after it starts, and then once a day,
+it looks for a newer `vX.Y.Z` release tag in this repository. When it finds one, it builds
+that release the way the running copy was built, runs the tests, installs over the copy
+and restarts it. A copy built inside a toolbox container is rebuilt in that container.
+The update runs in the `kde-wallpaper-slideshow-update` user unit; see its log with
+`journalctl --user -u kde-wallpaper-slideshow-update`. To check by hand, run
+`kde-wallpaper-slideshow-update --check` from the install's libexec folder
+(`~/.local/lib64/libexec` on Fedora), or leave out `--check` to update.
+
+"Update automatically to new releases" on the General tab turns this off. Packages
+should configure with `-DAUTO_UPDATE=OFF`, which leaves out the updater and the setting.
+
+## Releasing
+
+Set the new version in `project()` in `CMakeLists.txt`, commit, then tag that commit
+`vX.Y.Z` with the same version and push the tag. CI fails a tag that doesn't match, and the
+updater refuses to install one.
+
 ## AI Disclosure
 
 > [!WARNING]

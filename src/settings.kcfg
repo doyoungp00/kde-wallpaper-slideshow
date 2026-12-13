@@ -10,6 +10,7 @@
     <entry name="disabledScreens" type="StringList"><default></default></entry>
     <entry name="watchChanges" type="Bool"><default>true</default></entry>
     <entry name="autostart" type="Bool"><default>false</default></entry>
+    <entry name="autoUpdate" type="Bool"><default>true</default></entry>
     <entry name="pauseOnLock" type="Bool"><default>true</default></entry>
     <entry name="pauseOnFullscreen" type="Bool"><default>true</default></entry>
     <entry name="preventSleep" type="Bool"><default>false</default></entry>

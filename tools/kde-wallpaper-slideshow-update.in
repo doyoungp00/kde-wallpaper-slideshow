@@ -1,0 +1,71 @@
+#!/bin/bash
+# Updates Wallpaper Slideshow to the newest vX.Y.Z tag of its repository: builds that
+# release from source the way this copy was built, installs it over this copy, then
+# restarts the app if it is running. With --check, only reports whether there is one.
+#
+# Generated at configure time; @...@ values describe the build it was installed with.
+# KWS_UPDATE_REPO overrides the repository, for testing.
+set -euo pipefail
+
+repo=${KWS_UPDATE_REPO:-@UPDATE_REPOSITORY@}
+installed=@PROJECT_VERSION@
+prefix=@CMAKE_INSTALL_PREFIX@
+generator=@CMAKE_GENERATOR@
+# Toolbox container this copy was built in, empty when built on the host.
+toolbox=@UPDATE_TOOLBOX@
+work=${XDG_CACHE_HOME:-$HOME/.cache}/kde-wallpaper-slideshow/update
+service=io.github.kde-wallpaper-slideshow
+
+latest=$(git ls-remote --tags --refs "$repo" 'v*' \
+    | sed -n 's|.*refs/tags/v\([0-9]\+\.[0-9]\+\.[0-9]\+\)$|\1|p' | sort -V | tail -n 1)
+if [[ -z $latest ]]; then
+    echo "No vX.Y.Z release tags in $repo" >&2
+    exit 1
+fi
+if [[ $(printf '%s\n%s\n' "$installed" "$latest" | sort -V | tail -n 1) == "$installed" ]]; then
+    echo "Up to date: $installed is the newest release or newer"
+    exit 0
+fi
+echo "Release $latest is available; this is $installed"
+[[ ${1:-} == --check ]] && exit 0
+
+if [[ ! -w $prefix ]]; then
+    echo "Cannot install into $prefix; update with your package manager or as its owner" >&2
+    exit 1
+fi
+
+mkdir -p "$work"
+exec 9>"$work/lock"
+flock -n 9 || { echo "Another update is running" >&2; exit 1; }
+rm -rf "$work/src" "$work/build"
+git -c advice.detachedHead=false clone --quiet --depth 1 --branch "v$latest" "$repo" "$work/src"
+# A tag whose CMake version doesn't match would be installed again at every check.
+tagged=$(sed -n 's/^project([^)]*VERSION \([0-9.]\+\).*/\1/p' "$work/src/CMakeLists.txt")
+if [[ $tagged != "$latest" ]]; then
+    echo "Tag v$latest builds version '$tagged'; not installing it" >&2
+    exit 1
+fi
+
+run() {
+    if [[ -n $toolbox ]]; then
+        toolbox run -c "$toolbox" "$@"
+    else
+        "$@"
+    fi
+}
+run cmake -S "$work/src" -B "$work/build" -G "$generator" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$prefix"
+run nice -n 10 cmake --build "$work/build"
+# The indexing benchmark depends on the machine's load; the rest must pass.
+run ctest --test-dir "$work/build" --output-on-failure -E bench_indexer
+run cmake --install "$work/build"
+rm -rf "$work/src" "$work/build"
+echo "Installed $latest"
+
+if busctl --user status "$service" >/dev/null 2>&1; then
+    busctl --user call "$service" /Slideshow io.github.kdewallpaperslideshow.Slideshow quit || true
+    for _ in $(seq 100); do
+        busctl --user status "$service" >/dev/null 2>&1 || break
+        sleep 0.1
+    done
+    kstart --application "$service" || setsid -f "$prefix/bin/kde-wallpaper-slideshow" >/dev/null 2>&1
+fi
