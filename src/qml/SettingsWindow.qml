@@ -32,8 +32,16 @@ Kirigami.ApplicationWindow {
         {value: 14, text: "Prevent lock and sleep, or allow them", icon: "system-suspend-inhibited"}
     ]
 
+    // A check box for the boolean setting named key.
+    component SettingCheckBox: QQC2.CheckBox {
+        required property string key
+        checked: root.s[key]
+        onToggled: root.s[key] = checked
+        Component.onCompleted: if (!(key in root.s)) console.warn("No setting named", key)
+    }
+
     // A check box indented one level, for an option that refines the one above it.
-    component SubCheckBox: QQC2.CheckBox {
+    component SubCheckBox: SettingCheckBox {
         leftPadding: padding + (mirrored ? 0 : Kirigami.Units.gridUnit)
         rightPadding: padding + (mirrored ? Kirigami.Units.gridUnit : 0)
     }
@@ -135,10 +143,9 @@ Kirigami.ApplicationWindow {
                             Kirigami.FormData.label: "Screens"
                         }
 
-                        QQC2.CheckBox {
+                        SettingCheckBox {
                             text: "Use separate settings for each screen"
-                            checked: root.s.separateScreens
-                            onToggled: root.s.separateScreens = checked
+                            key: "separateScreens"
                         }
 
                         FormColumn {
@@ -160,16 +167,14 @@ Kirigami.ApplicationWindow {
                             Kirigami.FormData.label: "General"
                         }
 
-                        QQC2.CheckBox {
+                        SettingCheckBox {
                             text: "Start at login"
-                            checked: root.s.autostart
-                            onToggled: root.s.autostart = checked
+                            key: "autostart"
                         }
 
-                        QQC2.CheckBox {
+                        SettingCheckBox {
                             text: "Watch folders for changes"
-                            checked: root.s.watchChanges
-                            onToggled: root.s.watchChanges = checked
+                            key: "watchChanges"
                         }
 
                         Kirigami.Separator {
@@ -177,54 +182,46 @@ Kirigami.ApplicationWindow {
                             Kirigami.FormData.label: "Power"
                         }
 
-                        QQC2.CheckBox {
+                        SettingCheckBox {
                             text: "Pause while the screen is locked"
-                            checked: root.s.pauseOnLock
-                            onToggled: root.s.pauseOnLock = checked
+                            key: "pauseOnLock"
                         }
 
-                        QQC2.CheckBox {
+                        SettingCheckBox {
                             text: "Pause while a fullscreen app is active"
-                            checked: root.s.pauseOnFullscreen
-                            onToggled: root.s.pauseOnFullscreen = checked
+                            key: "pauseOnFullscreen"
                         }
 
-                        QQC2.CheckBox {
+                        SettingCheckBox {
                             text: "Prevent sleep while playing"
-                            checked: root.s.preventSleep
-                            onToggled: root.s.preventSleep = checked
+                            key: "preventSleep"
                         }
 
-                        QQC2.CheckBox {
+                        SettingCheckBox {
                             text: "Keep the screen on and unlocked while playing"
-                            checked: root.s.preventScreenOff
-                            onToggled: root.s.preventScreenOff = checked
+                            key: "preventScreenOff"
                         }
 
                         SubCheckBox {
                             text: "Also while paused, if a video keeps playing"
                             enabled: root.preventingSleepOrLock
-                            checked: root.s.preventWhilePausedVideo
-                            onToggled: root.s.preventWhilePausedVideo = checked
+                            key: "preventWhilePausedVideo"
                         }
 
                         SubCheckBox {
                             text: "Also while paused on an image"
                             enabled: root.preventingSleepOrLock
-                            checked: root.s.preventWhilePausedImage
-                            onToggled: root.s.preventWhilePausedImage = checked
+                            key: "preventWhilePausedImage"
                         }
 
-                        QQC2.CheckBox {
+                        SettingCheckBox {
                             text: "Pause after sleep or screen lock"
-                            checked: root.s.pauseOnSleepOrLock
-                            onToggled: root.s.pauseOnSleepOrLock = checked
+                            key: "pauseOnSleepOrLock"
                         }
 
-                        QQC2.CheckBox {
+                        SettingCheckBox {
                             text: "Hide after sleep or screen lock"
-                            checked: root.s.hideOnSleepOrLock
-                            onToggled: root.s.hideOnSleepOrLock = checked
+                            key: "hideOnSleepOrLock"
                         }
 
                         Kirigami.Separator {

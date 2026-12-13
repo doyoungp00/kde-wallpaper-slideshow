@@ -74,10 +74,9 @@ QQC2.ScrollView {
                 }
             }
 
-            QQC2.CheckBox {
+            SettingCheckBox {
                 text: "Include subfolders"
-                checked: page.s.includeSubfolders
-                onToggled: page.s.includeSubfolders = checked
+                key: "includeSubfolders"
             }
 
             RowLayout {
@@ -109,20 +108,17 @@ QQC2.ScrollView {
 
             RowLayout {
                 Kirigami.FormData.label: "Show each item for:"
-                QQC2.SpinBox {
+                SettingSpinBox {
                     from: 1
                     to: 86400
-                    editable: true
-                    value: page.s.durationSec
-                    onValueModified: page.s.durationSec = value
+                    key: "durationSec"
                 }
                 QQC2.Label { text: "seconds" }
             }
 
-            QQC2.CheckBox {
+            SettingCheckBox {
                 text: "Freeze animations and videos while paused"
-                checked: page.s.freezeAnimationsOnPause
-                onToggled: page.s.freezeAnimationsOnPause = checked
+                key: "freezeAnimationsOnPause"
             }
 
             Kirigami.Separator {
@@ -148,28 +144,24 @@ QQC2.ScrollView {
                 Kirigami.FormData.label: "Smart duration"
             }
 
-            QQC2.CheckBox {
+            SettingCheckBox {
                 text: "Show animations and videos for one full loop"
-                checked: page.s.smartDuration
-                onToggled: page.s.smartDuration = checked
+                key: "smartDuration"
             }
 
-            QQC2.CheckBox {
+            SettingCheckBox {
                 text: "Round short loops up to whole loops"
                 enabled: page.s.smartDuration
-                checked: page.s.roundUpToLoops
-                onToggled: page.s.roundUpToLoops = checked
+                key: "roundUpToLoops"
             }
 
             RowLayout {
                 Kirigami.FormData.label: "Maximum duration:"
                 enabled: page.s.smartDuration
-                QQC2.SpinBox {
+                SettingSpinBox {
                     from: 1
                     to: 86400
-                    editable: true
-                    value: page.s.maxDurationSec
-                    onValueModified: page.s.maxDurationSec = value
+                    key: "maxDurationSec"
                 }
                 QQC2.Label { text: "seconds" }
             }
@@ -179,17 +171,15 @@ QQC2.ScrollView {
                 Kirigami.FormData.label: "Video"
             }
 
-            QQC2.CheckBox {
+            SettingCheckBox {
                 text: "Play MP4 and WebM videos"
-                checked: page.s.videoEnabled
-                onToggled: page.s.videoEnabled = checked
+                key: "videoEnabled"
             }
 
-            QQC2.CheckBox {
+            SettingCheckBox {
                 text: "Mute"
                 enabled: page.s.videoEnabled
-                checked: page.s.mute
-                onToggled: page.s.mute = checked
+                key: "mute"
             }
 
             QQC2.Slider {
@@ -207,10 +197,9 @@ QQC2.ScrollView {
                 Kirigami.FormData.label: "Playlist"
             }
 
-            QQC2.CheckBox {
+            SettingCheckBox {
                 text: "Show the playlist"
-                checked: page.s.playlistVisible
-                onToggled: page.s.playlistVisible = checked
+                key: "playlistVisible"
             }
 
             QQC2.ComboBox {
@@ -222,41 +211,33 @@ QQC2.ScrollView {
 
             RowLayout {
                 Kirigami.FormData.label: "Size:"
-                QQC2.SpinBox {
+                SettingSpinBox {
                     from: 160
                     to: 4000
                     stepSize: 10
-                    editable: true
-                    value: page.s.playlistWidth
-                    onValueModified: page.s.playlistWidth = value
+                    key: "playlistWidth"
                 }
                 QQC2.Label { text: "×" }
-                QQC2.SpinBox {
+                SettingSpinBox {
                     from: 120
                     to: 4000
                     stepSize: 10
-                    editable: true
-                    value: page.s.playlistHeight
-                    onValueModified: page.s.playlistHeight = value
+                    key: "playlistHeight"
                 }
             }
 
             RowLayout {
                 Kirigami.FormData.label: "Margins:"
-                QQC2.SpinBox {
+                SettingSpinBox {
                     from: 0
                     to: 2000
-                    editable: true
-                    value: page.s.playlistMarginX
-                    onValueModified: page.s.playlistMarginX = value
+                    key: "playlistMarginX"
                 }
                 QQC2.Label { text: "×" }
-                QQC2.SpinBox {
+                SettingSpinBox {
                     from: 0
                     to: 2000
-                    editable: true
-                    value: page.s.playlistMarginY
-                    onValueModified: page.s.playlistMarginY = value
+                    key: "playlistMarginY"
                 }
             }
 
@@ -294,10 +275,9 @@ QQC2.ScrollView {
                 Kirigami.FormData.label: "Filename"
             }
 
-            QQC2.CheckBox {
+            SettingCheckBox {
                 text: "Show the current filename in the top right corner"
-                checked: page.s.titleVisible
-                onToggled: page.s.titleVisible = checked
+                key: "titleVisible"
             }
 
             QQC2.ComboBox {
@@ -320,32 +300,26 @@ QQC2.ScrollView {
                 Kirigami.FormData.label: "Margins:"
                 enabled: page.s.titleVisible
                 QQC2.Label { text: "Top" }
-                QQC2.SpinBox {
+                SettingSpinBox {
                     from: 0
                     to: 2000
-                    editable: true
-                    value: page.s.titleMarginTop
-                    onValueModified: page.s.titleMarginTop = value
+                    key: "titleMarginTop"
                 }
                 QQC2.Label { text: "Right" }
-                QQC2.SpinBox {
+                SettingSpinBox {
                     from: 0
                     to: 2000
-                    editable: true
-                    value: page.s.titleMarginRight
-                    onValueModified: page.s.titleMarginRight = value
+                    key: "titleMarginRight"
                 }
             }
 
             RowLayout {
                 Kirigami.FormData.label: "Text size:"
                 enabled: page.s.titleVisible
-                QQC2.SpinBox {
+                SettingSpinBox {
                     from: 6
                     to: 400
-                    editable: true
-                    value: page.s.titleFontSize
-                    onValueModified: page.s.titleFontSize = value
+                    key: "titleFontSize"
                 }
                 QQC2.Label { text: "px" }
             }
@@ -359,9 +333,8 @@ QQC2.ScrollView {
             RowLayout {
                 Kirigami.FormData.label: "Border:"
                 enabled: page.s.titleVisible
-                QQC2.CheckBox {
-                    checked: page.s.titleOutline
-                    onToggled: page.s.titleOutline = checked
+                SettingCheckBox {
+                    key: "titleOutline"
                 }
                 ColorRow {
                     enabled: page.s.titleOutline
@@ -369,11 +342,10 @@ QQC2.ScrollView {
                 }
             }
 
-            QQC2.CheckBox {
+            SettingCheckBox {
                 text: "Drop shadow"
                 enabled: page.s.titleVisible
-                checked: page.s.titleShadow
-                onToggled: page.s.titleShadow = checked
+                key: "titleShadow"
             }
 
             Kirigami.Separator {
@@ -383,33 +355,29 @@ QQC2.ScrollView {
 
             RowLayout {
                 Kirigami.FormData.label: "Edges:"
-                QQC2.CheckBox { text: "Top"; checked: page.s.edgeTop; onToggled: page.s.edgeTop = checked }
-                QQC2.CheckBox { text: "Bottom"; checked: page.s.edgeBottom; onToggled: page.s.edgeBottom = checked }
-                QQC2.CheckBox { text: "Left"; checked: page.s.edgeLeft; onToggled: page.s.edgeLeft = checked }
-                QQC2.CheckBox { text: "Right"; checked: page.s.edgeRight; onToggled: page.s.edgeRight = checked }
+                SettingCheckBox { text: "Top"; key: "edgeTop" }
+                SettingCheckBox { text: "Bottom"; key: "edgeBottom" }
+                SettingCheckBox { text: "Left"; key: "edgeLeft" }
+                SettingCheckBox { text: "Right"; key: "edgeRight" }
             }
 
             RowLayout {
                 Kirigami.FormData.label: "Hover strip width:"
-                QQC2.SpinBox {
+                SettingSpinBox {
                     from: 2
                     to: 64
-                    editable: true
-                    value: page.s.edgeStripWidth
-                    onValueModified: page.s.edgeStripWidth = value
+                    key: "edgeStripWidth"
                 }
                 QQC2.Label { text: "px" }
             }
 
             RowLayout {
                 Kirigami.FormData.label: "Hide after:"
-                QQC2.SpinBox {
+                SettingSpinBox {
                     from: 0
                     to: 10000
                     stepSize: 100
-                    editable: true
-                    value: page.s.edgeHideDelayMs
-                    onValueModified: page.s.edgeHideDelayMs = value
+                    key: "edgeHideDelayMs"
                 }
                 QQC2.Label { text: "ms" }
             }
@@ -437,6 +405,23 @@ QQC2.ScrollView {
     FolderDialog {
         id: folderDialog
         onAccepted: page.profile.addFolder(selectedFolder)
+    }
+
+    // A check box for the boolean setting named key.
+    component SettingCheckBox: QQC2.CheckBox {
+        required property string key
+        checked: page.s[key]
+        onToggled: page.s[key] = checked
+        Component.onCompleted: if (!(key in page.s)) console.warn("No profile setting named", key)
+    }
+
+    // A typable spin box for the integer setting named key.
+    component SettingSpinBox: QQC2.SpinBox {
+        required property string key
+        editable: true
+        value: page.s[key]
+        onValueModified: page.s[key] = value
+        Component.onCompleted: if (!(key in page.s)) console.warn("No profile setting named", key)
     }
 
     // A swatch of the color setting named key and a button that changes it.
