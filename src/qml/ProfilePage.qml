@@ -422,7 +422,7 @@ QQC2.ScrollView {
                 Layout.fillWidth: true
                 Layout.preferredWidth: Kirigami.Units.gridUnit * 18
                 wrapMode: Text.WordWrap
-                text: page.profile.id === "default"
+                text: page.profile.isDefault
                       ? "Save this tab's settings to a file, or apply a settings file to all screens."
                       : "Save this screen's settings to a file, or apply a settings file to this screen only."
             }

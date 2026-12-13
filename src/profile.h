@@ -19,6 +19,8 @@ class Profile : public QObject
     QML_ELEMENT
     QML_UNCREATABLE("Created by App")
     Q_PROPERTY(QString id READ id CONSTANT)
+    // The "All screens" profile, not one screen's own.
+    Q_PROPERTY(bool isDefault READ isDefault CONSTANT)
     Q_PROPERTY(QString title READ title CONSTANT)
     Q_PROPERTY(ProfileSettings *settings READ settings CONSTANT)
     Q_PROPERTY(PlaybackController *controller READ controller CONSTANT)
@@ -37,6 +39,10 @@ public:
     QString id() const
     {
         return m_id;
+    }
+    bool isDefault() const
+    {
+        return m_id == DefaultId;
     }
     QString title() const
     {
