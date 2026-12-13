@@ -20,3 +20,8 @@ add_executable(tst_desktopintegration tst_desktopintegration.cpp ../src/desktopi
 target_include_directories(tst_desktopintegration PRIVATE ../src)
 target_link_libraries(tst_desktopintegration PRIVATE Qt6::Test Qt6::DBus Qt6::Gui KF6::KIOGui)
 add_test(NAME tst_desktopintegration COMMAND tst_desktopintegration)
+
+add_executable(tst_sessionwatcher tst_sessionwatcher.cpp ../src/sessionwatcher.cpp)
+target_include_directories(tst_sessionwatcher PRIVATE ../src)
+target_link_libraries(tst_sessionwatcher PRIVATE slideshowcore Qt6::Test Qt6::DBus)
+add_test(NAME tst_sessionwatcher COMMAND tst_sessionwatcher)

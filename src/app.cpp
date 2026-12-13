@@ -1,7 +1,7 @@
 #include "app.h"
 #include "autosave.h"
 #include "desktopintegration.h"
-#include "core/iogate.h"
+#include "dbuscall.h"
 #include "settingsio.h"
 
 #include <KConfigGroup>
@@ -27,45 +27,9 @@ App *s_instance = nullptr;
 
 const QString KWinScriptName = QStringLiteral("kde-wallpaper-slideshow-fullscreen");
 
-// Calls a D-Bus method and waits for the reply. Unlike QDBusInterface, it doesn't
-// first introspect the remote object, which is another blocking round trip.
-QDBusMessage callDBus(const QString &service,
-                      const QString &path,
-                      const QString &interface,
-                      const QString &method,
-                      const QVariantList &args = {},
-                      const QDBusConnection &bus = QDBusConnection::sessionBus())
-{
-    QDBusMessage message = QDBusMessage::createMethodCall(service, path, interface, method);
-    message.setArguments(args);
-    return bus.call(message);
-}
-
 QDBusMessage callKWinScripting(const QString &method, const QVariantList &args)
 {
     return callDBus(QStringLiteral("org.kde.KWin"), QStringLiteral("/Scripting"), QStringLiteral("org.kde.kwin.Scripting"), method, args);
-}
-
-// Takes or releases a freedesktop Inhibit(application, reason) / UnInhibit(cookie) inhibition.
-void setInhibited(const QString &service, const QString &path, bool on, uint &cookie)
-{
-    if (on == (cookie != 0)) {
-        return;
-    }
-    if (on) {
-        const QDBusReply<uint> reply = callDBus(service, path, service, QStringLiteral("Inhibit"), {QStringLiteral("Wallpaper Slideshow"), QStringLiteral("Playing a slideshow")});
-        if (reply.isValid()) {
-            cookie = reply.value();
-        } else {
-            qWarning("Cannot inhibit %s: %s", qPrintable(service), qPrintable(reply.error().message()));
-        }
-    } else {
-        const QDBusMessage reply = callDBus(service, path, service, QStringLiteral("UnInhibit"), {cookie});
-        if (reply.type() == QDBusMessage::ErrorMessage) {
-            qWarning("Cannot release the %s inhibition: %s", qPrintable(service), qPrintable(reply.errorMessage()));
-        }
-        cookie = 0;
-    }
 }
 }
 
@@ -126,20 +90,24 @@ App::App(QQmlEngine *engine, QObject *parent)
         Q_EMIT profilesChanged();
     });
 
-    QDBusConnection::sessionBus().connect(QStringLiteral("org.freedesktop.ScreenSaver"),
-                                          QStringLiteral("/ScreenSaver"),
-                                          QStringLiteral("org.freedesktop.ScreenSaver"),
-                                          QStringLiteral("ActiveChanged"),
-                                          this,
-                                          SLOT(setLocked(bool)));
-
-    QDBusConnection::systemBus().connect(QStringLiteral("org.freedesktop.login1"),
-                                         QStringLiteral("/org/freedesktop/login1"),
-                                         QStringLiteral("org.freedesktop.login1.Manager"),
-                                         QStringLiteral("PrepareForSleep"),
-                                         this,
-                                         SLOT(prepareForSleep(bool)));
-    takeSleepLock();
+    connect(&m_session, &SessionWatcher::lockedChanged, this, [this](bool locked) {
+        if (locked) {
+            leaveForSleepOrLock();
+        }
+        updateSuspension();
+    });
+    connect(&m_session, &SessionWatcher::sleepStarting, this, [this] {
+        // Before the flush, so a resume from hibernation comes back paused or hidden too.
+        leaveForSleepOrLock();
+        m_sleeping = true;
+        updateSuspension();
+        m_state.flush();
+    });
+    connect(&m_session, &SessionWatcher::sleepEnded, this, [this] {
+        m_sleeping = false;
+        updateSuspension();
+    });
+    m_session.start();
 
     connect(qApp, &QGuiApplication::commitDataRequest, &m_state, &StateStore::flush);
     connect(qApp, &QCoreApplication::aboutToQuit, this, [this] {
@@ -369,7 +337,7 @@ QQuickWindow *App::createLayerWindow(Layer kind, QScreen *screen, Profile *profi
 
 void App::updateSuspension()
 {
-    const bool power = m_sleeping || (Settings::pauseOnLock() && m_locked) || (Settings::pauseOnFullscreen() && m_fullscreen);
+    const bool power = m_sleeping || (Settings::pauseOnLock() && m_session.locked()) || (Settings::pauseOnFullscreen() && m_fullscreen);
     bool playing = false;
     for (const Profile *profile : std::as_const(m_profiles)) {
         const bool shown = std::any_of(m_views.cbegin(), m_views.cend(), [profile](const ScreenView &v) {
@@ -383,13 +351,7 @@ void App::updateSuspension()
             || (Settings::preventWhilePausedImage() && controller->showingImage());
         playing = playing || (!suspended && (!controller->paused() || pausedHolds));
     }
-    // Plasma's screensaver inhibition also keeps the screen from dimming and turning
-    // off. The power management one only blocks idle sleep, not sleep the user asks for.
-    setInhibited(QStringLiteral("org.freedesktop.ScreenSaver"), QStringLiteral("/ScreenSaver"), playing && Settings::preventScreenOff(), m_screenInhibit);
-    setInhibited(QStringLiteral("org.freedesktop.PowerManagement.Inhibit"),
-                 QStringLiteral("/org/freedesktop/PowerManagement/Inhibit"),
-                 playing && Settings::preventSleep(),
-                 m_sleepInhibit);
+    m_session.setInhibited(playing && Settings::preventSleep(), playing && Settings::preventScreenOff());
 }
 
 void App::leaveForSleepOrLock()
@@ -576,59 +538,6 @@ QString App::currentTitle() const
     }
     const QString name = c->currentPath().section(QLatin1Char('/'), -1);
     return c->currentRow() >= 0 ? QStringLiteral("%1. %2").arg(c->currentRow() + 1).arg(name) : name;
-}
-
-void App::setLocked(bool locked)
-{
-    if (m_locked != locked) {
-        m_locked = locked;
-        if (locked) {
-            leaveForSleepOrLock();
-        }
-        updateSuspension();
-    }
-}
-
-// A thread blocked reading a network share can't be frozen, which makes suspend and
-// hibernate fail. Before sleep, playback stops, reads of the library folders finish
-// and wait, and only then does the app let logind go ahead.
-void App::takeSleepLock()
-{
-    const QDBusReply<QDBusUnixFileDescriptor> lock = callDBus(QStringLiteral("org.freedesktop.login1"),
-                                                              QStringLiteral("/org/freedesktop/login1"),
-                                                              QStringLiteral("org.freedesktop.login1.Manager"),
-                                                              QStringLiteral("Inhibit"),
-                                                              {QStringLiteral("sleep"),
-                                                               QStringLiteral("Wallpaper Slideshow"),
-                                                               QStringLiteral("Finishing reads from the library folders"),
-                                                               QStringLiteral("delay")},
-                                                              QDBusConnection::systemBus());
-    if (lock.isValid()) {
-        m_sleepLock = lock.value();
-    } else {
-        qWarning("Cannot take a sleep delay lock: %s", qPrintable(lock.error().message()));
-    }
-}
-
-void App::prepareForSleep(bool start)
-{
-    if (start) {
-        // Before the flush, so a resume from hibernation comes back paused or hidden too.
-        leaveForSleepOrLock();
-        m_sleeping = true;
-        updateSuspension();
-        m_state.flush();
-        // logind waits at most InhibitDelayMaxSec, 5 s by default.
-        if (!IoGate::instance().pause(std::chrono::milliseconds(4000))) {
-            qWarning("A read from the library folders is still in flight; sleep may fail");
-        }
-        m_sleepLock = QDBusUnixFileDescriptor();
-    } else {
-        IoGate::instance().resume();
-        m_sleeping = false;
-        updateSuspension();
-        takeSleepLock();
-    }
 }
 
 void App::setFullscreenActive(bool active)

@@ -13,6 +13,7 @@ qt_add_executable(kde-wallpaper-slideshow
     dbusinterface.cpp
     enums.cpp
     desktopintegration.cpp
+    sessionwatcher.cpp
     imageprovider.cpp
     mpvvideo.cpp
     playbackcontroller.cpp

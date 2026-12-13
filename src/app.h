@@ -2,10 +2,10 @@
 
 #include "playbackcontroller.h"
 #include "profile.h"
+#include "sessionwatcher.h"
 #include "settings.h"
 #include "statestore.h"
 
-#include <QDBusUnixFileDescriptor>
 #include <QHash>
 #include <QPointer>
 #include <QQuickWindow>
@@ -104,10 +104,6 @@ Q_SIGNALS:
     // Anything the tray shows changed.
     void statusChanged();
 
-private Q_SLOTS:
-    void setLocked(bool locked);
-    void prepareForSleep(bool start);
-
 private:
     struct ScreenView {
         QPointer<QQuickWindow> slideshow;
@@ -135,11 +131,11 @@ private:
     void updateFullscreenWatch();
     void writeAutostart();
     void writeState(KSharedConfig &config);
-    void takeSleepLock();
 
     QQmlEngine *m_engine;
     StateStore m_state;
     QTimer m_elapsedSave;
+    SessionWatcher m_session;
 
     QHash<QString, Profile *> m_profiles;
     QHash<QScreen *, ScreenView> m_views;
@@ -147,13 +143,7 @@ private:
 
     bool m_running = true;
     bool m_hidden = false;
-    bool m_locked = false;
     bool m_fullscreen = false;
     bool m_fullscreenWatch = false;
     bool m_sleeping = false;
-    // logind delay lock: sleep waits until it is released.
-    QDBusUnixFileDescriptor m_sleepLock;
-    // Cookies of the idle sleep and screen-off/lock inhibitions; 0 when not held.
-    uint m_sleepInhibit = 0;
-    uint m_screenInhibit = 0;
 };

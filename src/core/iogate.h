@@ -42,6 +42,12 @@ public:
         });
     }
 
+    bool paused()
+    {
+        std::lock_guard lock(m_mutex);
+        return m_paused;
+    }
+
     void resume()
     {
         std::lock_guard lock(m_mutex);
