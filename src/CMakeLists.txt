@@ -23,6 +23,10 @@ qt_add_executable(kde-wallpaper-slideshow
 kconfig_add_kcfg_files(kde-wallpaper-slideshow settings.kcfgc profilesettings.kcfgc GENERATE_MOC)
 target_compile_definitions(kde-wallpaper-slideshow PRIVATE PROJECT_VERSION="${PROJECT_VERSION}")
 
+# Bytecode only: AOT-compiled QML links Qt's private API, which is pinned to the exact
+# Qt minor version, so a Qt update on the host would stop the binary from starting.
+set_target_properties(kde-wallpaper-slideshow PROPERTIES QT_QMLCACHEGEN_ARGUMENTS "--only-bytecode")
+
 qt_add_qml_module(kde-wallpaper-slideshow
     URI Slideshow
     VERSION 1.0
