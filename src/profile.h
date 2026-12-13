@@ -92,6 +92,12 @@ Q_SIGNALS:
     void stateChanged();
 
 private:
+    // Constructor steps, run in this order.
+    void setupTimers();
+    void connectSignals();
+    // Starts the library in the saved shuffle order, then shows the saved item when
+    // the folders are unchanged since, else the first.
+    void restoreState(const KSharedConfig &state);
     QStringList folders() const;
     void startLibrary();
     void onScanFinished(const LibraryIndexer::Result &result);

@@ -69,6 +69,15 @@ Profile::Profile(const QString &id, const QString &title, const KSharedConfig &s
     , m_settings(createSettings(id, this))
     , m_controller(new PlaybackController(&m_library, m_settings, this))
 {
+    // In this order: the timers exist before signals start them, and restoring
+    // starts the library, which emits those signals.
+    setupTimers();
+    connectSignals();
+    restoreState(state);
+}
+
+void Profile::setupTimers()
+{
     auto setupTimer = [this](QTimer &timer, int ms, bool singleShot, auto slot) {
         timer.setInterval(ms);
         timer.setSingleShot(singleShot);
@@ -90,7 +99,10 @@ Profile::Profile(const QString &id, const QString &title, const KSharedConfig &s
         }
     });
     m_folderCheck.start();
+}
 
+void Profile::connectSignals()
+{
     connect(&m_library, &Library::orderReset, this, &Profile::libraryChanged);
     connect(&m_library, &Library::merged, this, &Profile::libraryChanged);
     connect(&m_library, &Library::modified, &m_cacheSave, qOverload<>(&QTimer::start));
@@ -109,8 +121,11 @@ Profile::Profile(const QString &id, const QString &title, const KSharedConfig &s
     connect(m_settings, &ProfileSettings::foldersChanged, this, &Profile::startLibrary);
     connect(m_settings, &ProfileSettings::includeSubfoldersChanged, this, &Profile::startScan);
     connect(m_settings, &ProfileSettings::videoEnabledChanged, this, &Profile::startScan);
+}
 
-    const KConfigGroup saved = state.group(stateGroup(id));
+void Profile::restoreState(const KSharedConfig &state)
+{
+    const KConfigGroup saved = state.group(stateGroup(m_id));
     m_seed = saved.readEntry(StateKey::ShuffleSeed, quint64(0));
     if (m_seed == 0) {
         m_seed = newSeed();
