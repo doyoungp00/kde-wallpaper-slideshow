@@ -15,3 +15,8 @@ kconfig_add_kcfg_files(tst_settingsio ../src/profilesettings.kcfgc GENERATE_MOC)
 target_include_directories(tst_settingsio PRIVATE ../src)
 target_link_libraries(tst_settingsio PRIVATE Qt6::Test Qt6::Gui Qt6::Qml KF6::ConfigGui)
 add_test(NAME tst_settingsio COMMAND tst_settingsio)
+
+add_executable(tst_desktopintegration tst_desktopintegration.cpp ../src/desktopintegration.cpp)
+target_include_directories(tst_desktopintegration PRIVATE ../src)
+target_link_libraries(tst_desktopintegration PRIVATE Qt6::Test Qt6::DBus Qt6::Gui KF6::KIOGui)
+add_test(NAME tst_desktopintegration COMMAND tst_desktopintegration)

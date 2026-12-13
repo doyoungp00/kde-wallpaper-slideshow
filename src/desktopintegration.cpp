@@ -11,8 +11,34 @@
 #include <QStandardPaths>
 #include <QUrl>
 
+#include <algorithm>
+
 namespace DesktopIntegration
 {
+QString execArgument(const QString &arg)
+{
+    static const QString reserved = QStringLiteral(" \t\n\"'\\><~|&;$*?#()`");
+    QString quoted = arg;
+    if (std::any_of(arg.cbegin(), arg.cend(), [](QChar c) {
+            return reserved.contains(c);
+        })) {
+        quoted.clear();
+        for (const QChar c : arg) {
+            if (c == QLatin1Char('"') || c == QLatin1Char('`') || c == QLatin1Char('$') || c == QLatin1Char('\\')) {
+                quoted += QLatin1Char('\\');
+            }
+            quoted += c;
+        }
+        quoted = QLatin1Char('"') + quoted + QLatin1Char('"');
+    }
+    quoted.replace(QLatin1Char('%'), QStringLiteral("%%"));
+    // The key's value is itself a string value, which escapes backslashes once more.
+    quoted.replace(QLatin1Char('\\'), QStringLiteral("\\\\"));
+    quoted.replace(QLatin1Char('\n'), QStringLiteral("\\n"));
+    quoted.replace(QLatin1Char('\t'), QStringLiteral("\\t"));
+    return quoted;
+}
+
 void openWithDefaultApplication(const QUrl &url)
 {
     auto *job = new KIO::OpenUrlJob(url);
@@ -59,7 +85,7 @@ void writeAutostart(bool enabled)
                                   "Exec=%1\n"
                                   "Icon=preferences-desktop-wallpaper\n"
                                   "X-KDE-autostart-phase=2\n")
-                       .arg(QCoreApplication::applicationFilePath())
+                       .arg(execArgument(QCoreApplication::applicationFilePath()))
                        .toUtf8());
     }
 }

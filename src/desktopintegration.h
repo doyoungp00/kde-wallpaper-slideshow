@@ -17,4 +17,7 @@ void openWithDefaultApplication(const QUrl &url);
 void revealFile(const QString &path, QObject *context);
 // Adds this program to the session's autostart, or removes it.
 void writeAutostart(bool enabled);
+// arg as one argument of a desktop entry's Exec key, quoted and escaped as the
+// Desktop Entry Specification requires.
+QString execArgument(const QString &arg);
 }
