@@ -514,7 +514,12 @@ QString App::importSettings(const QUrl &file)
     }
     // Last, so that turning on separate screens creates their profiles from the
     // imported settings.
-    ignored += SettingsIO::apply(Settings::self(), general.toObject());
+    ignored += SettingsIO::apply(Settings::self(),
+                                 general.toObject(),
+                                 {
+                                     {QStringLiteral("trayClick"), Settings::EnumTrayClick::COUNT},
+                                     {QStringLiteral("trayDoubleClick"), Settings::EnumTrayDoubleClick::COUNT},
+                                 });
     return SettingsIO::ignoredMessage(ignored);
 }
 

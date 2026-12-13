@@ -17,8 +17,9 @@ namespace SettingsIO
 QJsonObject toJson(const KCoreConfigSkeleton *skeleton);
 // Sets each entry of values that names a setting and has the right type, clamped to
 // the setting's range, then saves. enumCounts holds the number of choices of each enum
-// setting. Returns the number of entries left out.
-int apply(KCoreConfigSkeleton *skeleton, const QJsonObject &values, const QHash<QString, int> &enumCounts = {});
+// setting; it can't be read from the skeleton, whose items hide their type behind
+// KConfigCompilerSignallingItem. Returns the number of entries left out.
+int apply(KCoreConfigSkeleton *skeleton, const QJsonObject &values, const QHash<QString, int> &enumCounts);
 // Reports entries apply() left out; empty when there were none.
 QString ignoredMessage(int ignored);
 
