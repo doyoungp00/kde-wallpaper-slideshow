@@ -4,6 +4,7 @@
 
 #include <QDataStream>
 #include <QFile>
+#include <QFileInfo>
 #include <QSaveFile>
 #include <QtConcurrentRun>
 
@@ -169,18 +170,25 @@ void Library::ensureProbed(int index)
     }
     const QString path = e.path;
     m_probing.insert(path);
+    struct Probe {
+        std::optional<qint64> loop;
+        bool folderMissing = false;
+    };
     QtConcurrent::run(&m_probePool, [path] {
         IoGate::Scope io;
-        return MediaProbe::loopLengthMs(path);
-    }).then(this, [this, path](std::optional<qint64> loop) {
+        Probe probe{MediaProbe::loopLengthMs(path)};
+        // An unmounted drive, not a broken file: probe again once it is back.
+        probe.folderMissing = !probe.loop && !QFileInfo(QFileInfo(path).path()).isDir();
+        return probe;
+    }).then(this, [this, path](const Probe &probe) {
         m_probing.remove(path);
         const int i = indexOf(path);
-        if (i < 0) {
+        if (i < 0 || probe.folderMissing) {
             return;
         }
-        if (loop) {
+        if (probe.loop) {
             static_assert(MediaProbe::Still == LoopStill, "a probe result is stored as is");
-            setLoopMs(i, *loop);
+            setLoopMs(i, *probe.loop);
         } else {
             setBad(i, true);
         }

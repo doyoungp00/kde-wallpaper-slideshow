@@ -254,6 +254,29 @@ private Q_SLOTS:
         delete reader;
     }
 
+    void probeFailureMarksBadOnlyWhenFolderExists()
+    {
+        QTemporaryDir dir;
+        const QString broken = dir.filePath(QStringLiteral("broken.gif"));
+        QFile file(broken);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("not a gif");
+        file.close();
+        // Like a file on a network share that isn't mounted.
+        const QString unmounted = QStringLiteral("/no-such-mount/a.gif");
+
+        Library library;
+        library.reset(QStringList{dir.path(), QStringLiteral("/no-such-mount")}, QStringList{unmounted, broken}, 1);
+        QSignalSpy changed(&library, &Library::entryChanged);
+        library.ensureProbed(library.indexOf(broken));
+        library.ensureProbed(library.indexOf(unmounted));
+        QTRY_VERIFY(library.at(library.indexOf(broken)).bad);
+        QTest::qWait(100); // the other probe has finished too
+        QCOMPARE(changed.count(), 1);
+        QVERIFY(!library.at(library.indexOf(unmounted)).bad);
+        QCOMPARE(library.at(library.indexOf(unmounted)).loopMs, Library::LoopUnknown);
+    }
+
     void resetKeepsProbeResults()
     {
         Library library;
