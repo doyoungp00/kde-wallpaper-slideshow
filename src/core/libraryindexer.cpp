@@ -1,7 +1,9 @@
 #include "libraryindexer.h"
 #include "iogate.h"
 
+#include <QCoreApplication>
 #include <QFile>
+#include <QPointer>
 #include <QThreadPool>
 #include <QtConcurrentMap>
 #include <QtConcurrentRun>
@@ -143,11 +145,15 @@ void LibraryIndexer::start(const QStringList &folders, bool recursive, bool incl
     cancel();
     m_cancel = std::make_shared<std::atomic_bool>(false);
     const auto token = m_cancel;
-    QtConcurrent::run([=, this] {
-        return scan(folders, recursive, includeVideo, *token, [=, this](const QString &path) {
-            QMetaObject::invokeMethod(this, [=, this] {
-                if (!*token) {
-                    Q_EMIT firstFileFound(path);
+    // The scan may outlive this indexer (cancel() doesn't wait for it), so the worker
+    // never touches this: it posts to the application object, and the indexer is
+    // looked up again on the main thread.
+    const QPointer<LibraryIndexer> self(this);
+    QtConcurrent::run([=] {
+        return scan(folders, recursive, includeVideo, *token, [=](const QString &path) {
+            QMetaObject::invokeMethod(QCoreApplication::instance(), [=] {
+                if (self && !*token) {
+                    Q_EMIT self->firstFileFound(path);
                 }
             });
         });
