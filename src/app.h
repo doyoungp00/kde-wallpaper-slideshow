@@ -57,7 +57,8 @@ public:
     void setOverlayHidden(bool hidden);
     bool animatedWebpSupported() const;
     QStringList screenNames() const;
-    // "<number>. <filename>" of the primary screen's item.
+    // "<number>. <filename>" of the primary screen's item; just the filename when it
+    // isn't in the playlist, empty when nothing is shown.
     QString currentTitle() const;
 
     // Pauses or resumes every profile.

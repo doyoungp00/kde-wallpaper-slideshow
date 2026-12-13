@@ -15,6 +15,7 @@ constexpr qint64 Still = -1;
 std::optional<qint64> gifLoopMs(QIODevice &device);
 std::optional<qint64> webpLoopMs(QIODevice &device);
 
-// Dispatches on the file extension (gif or webp).
+// Dispatches on the file extension (gif or webp); Still for other extensions,
+// nullopt when the file cannot be opened.
 std::optional<qint64> loopLengthMs(const QString &filePath);
 }

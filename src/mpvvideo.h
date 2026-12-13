@@ -16,7 +16,7 @@ class MpvVideo : public MpvAbstractItem
     Q_PROPERTY(bool paused READ paused WRITE setPaused NOTIFY pausedChanged)
     Q_PROPERTY(bool muted READ muted WRITE setMuted NOTIFY mutedChanged)
     Q_PROPERTY(int volume READ volume WRITE setVolume NOTIFY volumeChanged)
-    // Settings::EnumScaleMode: 0 cover, 1 fit, 2 stretch
+    // ProfileSettings::EnumScaleMode: 0 cover, 1 fit, 2 stretch
     Q_PROPERTY(int scaleMode READ scaleMode WRITE setScaleMode NOTIFY scaleModeChanged)
     Q_PROPERTY(QColor background READ background WRITE setBackground NOTIFY backgroundChanged)
     Q_PROPERTY(bool loaded READ loaded NOTIFY loadedChanged)

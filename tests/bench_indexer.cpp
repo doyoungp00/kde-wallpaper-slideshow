@@ -7,7 +7,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 
-// Startup budget check on a synthetic 50k-file library (F1, F2).
+// Startup budget check on a synthetic 50k-file library: cold index and warm load.
 class BenchIndexer : public QObject
 {
     Q_OBJECT

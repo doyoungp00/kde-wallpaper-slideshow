@@ -23,7 +23,8 @@ public:
     ~LibraryIndexer() override;
 
     // Synchronous scan; one task per top-level subfolder runs on a thread pool.
-    // firstFound is called once, from a worker thread, with the first match.
+    // firstFound is called once with the first match, from the calling thread or a
+    // worker thread.
     static Result scan(const QStringList &folders,
                        bool recursive,
                        bool includeVideo,

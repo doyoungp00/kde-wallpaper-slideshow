@@ -68,7 +68,8 @@ Q_SIGNALS:
     void countChanged();
 
 private:
-    // Length of the library folder prefix of path, including its trailing slash.
+    // Length of the library folder prefix of path, including its trailing slash; for
+    // a path outside every library folder, the length of its own directory.
     qsizetype folderPrefix(const QString &path) const;
 
     Library *m_library;

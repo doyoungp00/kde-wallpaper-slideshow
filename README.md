@@ -15,7 +15,7 @@ With the Fedora packages below (other distributions need their equivalents):
 sudo dnf install gcc-c++ cmake ninja-build extra-cmake-modules \
   qt6-qtbase-devel qt6-qtdeclarative-devel layer-shell-qt-devel mpvqt-devel \
   kf6-kconfig-devel kf6-kcoreaddons-devel kf6-kdbusaddons-devel kf6-kglobalaccel-devel \
-  kf6-knotifications-devel kf6-kstatusnotifieritem-devel kf6-kirigami-devel \
+  kf6-kio-devel kf6-knotifications-devel kf6-kstatusnotifieritem-devel kf6-kirigami-devel \
   qt6-qtimageformats
 cmake -S . -B build -G Ninja -DCMAKE_INSTALL_PREFIX=~/.local
 cmake --build build
@@ -28,7 +28,7 @@ cmake --install build
 Run `kde-wallpaper-slideshow` and add one or more folders. Their files are pooled into
 one shuffled playlist; overlapping folders are fine. Closing the settings window keeps
 the app in the tray. Left-click the tray icon to show the window again. The tray menu
-has Play/Pause, Hide/Show and Exit.
+has Play/Pause, Hide/Show, Settings and Exit.
 
 The General tab holds app-wide options. By default one "All screens" tab configures
 every monitor and they all show the same item. With "Use separate settings for each
@@ -69,7 +69,8 @@ and Import: importing a file there applies it to that screen only, using the pro
 the file for that screen, else its only profile, else its "All screens" one. Imported
 settings are saved like ones changed in the window. Entries that are unknown or of the
 wrong type are left out, and numbers are clamped to their allowed range. Enum settings
-(`scaleMode`, `playlistCorner`, `playlistTheme`, `trayClick`, `trayDoubleClick`) are stored as the index of the choice.
+(`scaleMode`, `playlistCorner`, `playlistTheme`, `playlistDoubleClick`,
+`playlistSearchScope`, `trayClick`, `trayDoubleClick`) are stored as the index of the choice.
 
 - Settings are in `~/.config/kde-wallpaper-slideshowrc` (`[General]` and one
   `[Profile <name>]` group per tab).

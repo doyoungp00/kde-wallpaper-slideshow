@@ -5,8 +5,8 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import Slideshow
 
-// Everything one profile shows: its folders, timing, scaling, video, playlist and
-// edge controls. Each control writes its setting directly.
+// Everything one profile shows: its folders, timing, smart duration, scaling, video,
+// filename, playlist and edge controls, and its settings file. Each control writes its setting directly.
 QQC2.ScrollView {
     id: page
 

@@ -82,7 +82,7 @@ private Q_SLOTS:
     }
 
 private:
-    // As Profile::applySettings() does.
+    // Like Profile::applySettings(), with the enum settings these tests use.
     static int apply(ProfileSettings *s, const QJsonObject &values)
     {
         return SettingsIO::apply(s,
