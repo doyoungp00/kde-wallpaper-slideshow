@@ -4,4 +4,3 @@ Singleton=true
 Mutators=true
 GenerateProperties=true
 Notifiers=true
-DefaultValueGetters=true

@@ -20,7 +20,6 @@ public:
     enum Roles {
         NumberRole = Qt::UserRole + 1,
         NameRole,
-        FolderRole,
         CurrentRole,
         BadRole,
         // Path below the library folder it was found in, e.g. "sub/deeper/a.png".

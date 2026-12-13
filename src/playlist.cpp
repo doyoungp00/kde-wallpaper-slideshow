@@ -35,8 +35,6 @@ QVariant Playlist::data(const QModelIndex &index, int role) const
     case Qt::DisplayRole:
     case NameRole:
         return e.path.mid(slash + 1);
-    case FolderRole:
-        return e.path.left(slash);
     case CurrentRole:
         return index.row() == m_currentRow;
     case BadRole:
@@ -75,7 +73,6 @@ QHash<int, QByteArray> Playlist::roleNames() const
     return {
         {NumberRole, "number"},
         {NameRole, "name"},
-        {FolderRole, "folder"},
         {CurrentRole, "current"},
         {BadRole, "bad"},
         {RelativePathRole, "relativePath"},

@@ -41,10 +41,6 @@ public:
     explicit Library(QObject *parent = nullptr);
 
     static Kind kindOf(const QString &path);
-    static bool isVideo(const QString &path)
-    {
-        return kindOf(path) == Kind::Video;
-    }
 
     QStringList folders() const
     {
