@@ -61,7 +61,7 @@ void migrateConfig()
         migrated = true;
     }
     if (migrated) {
-        config->sync();
+        config->syncNow();
     }
 }
 }

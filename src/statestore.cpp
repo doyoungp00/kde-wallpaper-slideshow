@@ -24,6 +24,6 @@ void StateStore::flush()
     m_debounce.stop();
     if (m_writer) {
         m_writer(*m_config);
-        m_config->sync();
+        m_config->syncNow();
     }
 }
