@@ -13,13 +13,14 @@ Item {
     property bool revealed: false
 
     readonly property bool vertical: edge === Qt.LeftEdge || edge === Qt.RightEdge
+    readonly property int buttonCount: 5 // the BarButtons in the Grid below
     readonly property int buttonSize: 36
     readonly property int gap: 6
     readonly property int progressThickness: 6
     readonly property real buttonBorder: 1.5
     // The buttons and the progress bar touch, and neighbouring buttons share their
     // border; gap is only the margin around them.
-    readonly property real length: 5 * buttonSize - 4 * buttonBorder + 2 * gap
+    readonly property real length: buttonCount * buttonSize - (buttonCount - 1) * buttonBorder + 2 * gap
     readonly property int fullThickness: buttonSize + progressThickness + 2 * gap
     // The size that takes input; the controls keep their full size so they can fade
     // out in place after the input area has shrunk back to the strip.
@@ -97,8 +98,8 @@ Item {
         Grid {
             x: bar.vertical ? bar.buttonsOffset : bar.gap
             y: bar.vertical ? bar.gap : bar.buttonsOffset
-            rows: bar.vertical ? 5 : 1
-            columns: bar.vertical ? 1 : 5
+            rows: bar.vertical ? bar.buttonCount : 1
+            columns: bar.vertical ? 1 : bar.buttonCount
             spacing: -bar.buttonBorder
 
             BarButton { iconName: "media-skip-backward"; onClicked: bar.controller.first() }

@@ -11,6 +11,7 @@ Kirigami.ApplicationWindow {
     id: root
 
     readonly property var s: App.settings
+    readonly property bool preventingSleepOrLock: s.preventSleep || s.preventScreenOff
     // The trayClick and trayDoubleClick choices; value is the index in settings.kcfg.
     readonly property var trayActions: [
         {value: 0, text: "Nothing", icon: "action-unavailable-symbolic"},
@@ -82,8 +83,8 @@ Kirigami.ApplicationWindow {
                 onTriggered: App.running = !App.running
             },
             Kirigami.Action {
-                text: App.controller && App.controller.paused ? "Play" : "Pause"
-                icon.name: App.controller && App.controller.paused ? "media-playback-start" : "media-playback-pause"
+                text: App.controller?.paused ? "Play" : "Pause"
+                icon.name: App.controller?.paused ? "media-playback-start" : "media-playback-pause"
                 enabled: App.running
                 onTriggered: App.togglePause()
             }
@@ -202,14 +203,14 @@ Kirigami.ApplicationWindow {
 
                         SubCheckBox {
                             text: "Also while paused, if a video keeps playing"
-                            enabled: root.s.preventSleep || root.s.preventScreenOff
+                            enabled: root.preventingSleepOrLock
                             checked: root.s.preventWhilePausedVideo
                             onToggled: root.s.preventWhilePausedVideo = checked
                         }
 
                         SubCheckBox {
                             text: "Also while paused on an image"
-                            enabled: root.s.preventSleep || root.s.preventScreenOff
+                            enabled: root.preventingSleepOrLock
                             checked: root.s.preventWhilePausedImage
                             onToggled: root.s.preventWhilePausedImage = checked
                         }
