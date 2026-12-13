@@ -3,8 +3,6 @@
 #include "playbackcontroller.h"
 #include "settings.h"
 
-#include <algorithm>
-
 #include <KStatusNotifierItem>
 #include <QGuiApplication>
 #include <QMenu>
@@ -74,7 +72,8 @@ void TrayController::onActivated()
 void TrayController::run(int action)
 {
     using A = Settings::EnumTrayClick;
-    PlaybackController *primary = m_app->primaryController();
+    Profile *primaryProfile = m_app->primaryProfile();
+    PlaybackController *primary = primaryProfile ? primaryProfile->controller() : nullptr;
     switch (action) {
     case A::Nothing:
         break;
@@ -132,12 +131,8 @@ void TrayController::run(int action)
         break;
     case A::ToggleMute: {
         // Audio comes from the primary screen, so its profile decides the new state.
-        const QList<Profile *> profiles = m_app->profiles();
-        const auto it = std::find_if(profiles.cbegin(), profiles.cend(), [primary](const Profile *p) {
-            return p->controller() == primary;
-        });
-        const bool mute = it == profiles.cend() || !(*it)->settings()->mute();
-        for (Profile *profile : profiles) {
+        const bool mute = !primaryProfile || !primaryProfile->settings()->mute();
+        for (Profile *profile : m_app->profiles()) {
             profile->settings()->setMute(mute);
         }
         break;

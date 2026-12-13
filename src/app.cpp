@@ -214,9 +214,14 @@ QList<Profile *> App::profiles() const
     return list;
 }
 
+Profile *App::primaryProfile() const
+{
+    return profileFor(QGuiApplication::primaryScreen());
+}
+
 PlaybackController *App::primaryController() const
 {
-    const Profile *profile = profileFor(QGuiApplication::primaryScreen());
+    const Profile *profile = primaryProfile();
     return profile ? profile->controller() : nullptr;
 }
 

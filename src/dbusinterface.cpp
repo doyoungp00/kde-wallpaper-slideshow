@@ -13,30 +13,22 @@ DBusInterface::DBusInterface(App *app)
 
 void DBusInterface::next()
 {
-    if (PlaybackController *c = m_app->primaryController()) {
-        c->next();
-    }
+    m_app->withPrimary(&PlaybackController::next);
 }
 
 void DBusInterface::previous()
 {
-    if (PlaybackController *c = m_app->primaryController()) {
-        c->previous();
-    }
+    m_app->withPrimary(&PlaybackController::previous);
 }
 
 void DBusInterface::first()
 {
-    if (PlaybackController *c = m_app->primaryController()) {
-        c->first();
-    }
+    m_app->withPrimary(&PlaybackController::first);
 }
 
 void DBusInterface::last()
 {
-    if (PlaybackController *c = m_app->primaryController()) {
-        c->last();
-    }
+    m_app->withPrimary(&PlaybackController::last);
 }
 
 void DBusInterface::togglePause()
@@ -51,9 +43,9 @@ void DBusInterface::toggleHidden()
 
 void DBusInterface::jumpTo(int n)
 {
-    if (PlaybackController *c = m_app->primaryController()) {
+    m_app->withPrimary([n](PlaybackController *c) {
         c->jumpTo(n - 1);
-    }
+    });
 }
 
 void DBusInterface::showSettings()

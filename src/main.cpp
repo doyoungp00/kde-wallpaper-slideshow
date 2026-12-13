@@ -113,14 +113,10 @@ int main(int argc, char **argv)
         KGlobalAccel::setGlobalShortcut(action, QList<QKeySequence>());
     };
     addShortcut("next", QStringLiteral("Next Image"), [app] {
-        if (PlaybackController *c = app->primaryController()) {
-            c->next();
-        }
+        app->withPrimary(&PlaybackController::next);
     });
     addShortcut("previous", QStringLiteral("Previous Image"), [app] {
-        if (PlaybackController *c = app->primaryController()) {
-            c->previous();
-        }
+        app->withPrimary(&PlaybackController::previous);
     });
     addShortcut("toggle-pause", QStringLiteral("Play/Pause"), &App::togglePause);
     addShortcut("toggle-hidden", QStringLiteral("Hide/Show Slideshow"), &App::toggleHidden);

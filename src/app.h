@@ -12,6 +12,8 @@
 #include <QTimer>
 #include <QtQmlIntegration>
 
+#include <functional>
+
 class QQmlEngine;
 class QScreen;
 
@@ -44,7 +46,16 @@ public:
         return Settings::self();
     }
     QList<Profile *> profiles() const;
+    Profile *primaryProfile() const;
     PlaybackController *primaryController() const;
+    // Calls f with the primary screen's controller, if there is one.
+    template<typename F>
+    void withPrimary(F &&f) const
+    {
+        if (PlaybackController *c = primaryController()) {
+            std::invoke(std::forward<F>(f), c);
+        }
+    }
     bool running() const
     {
         return m_running;
