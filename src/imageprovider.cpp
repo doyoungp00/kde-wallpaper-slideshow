@@ -1,4 +1,5 @@
 #include "imageprovider.h"
+#include "pngscale.h"
 #include "core/iogate.h"
 #include "profilesettings.h"
 
@@ -95,6 +96,12 @@ private:
                 QSize scaled = (QSizeF(size) * scale).toSize().expandedTo({1, 1});
                 if (reader.transformation() & QImageIOHandler::TransformationRotate90) {
                     scaled.transpose(); // the reader scales before rotating
+                }
+                if (!reader.transformation() && downscalePng(data, scaled, m_canceled, m_image)) {
+                    if (m_image.isNull()) {
+                        m_error = m_canceled ? QStringLiteral("canceled") : QStringLiteral("PNG decode failed");
+                    }
+                    return;
                 }
                 reader.setScaledSize(scaled);
             }

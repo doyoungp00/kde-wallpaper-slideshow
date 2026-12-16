@@ -14,6 +14,7 @@
 #include <QApplication>
 #include <QCommandLineParser>
 #include <QIcon>
+#include <QImageReader>
 #include <QQmlComponent>
 #include <QQmlEngine>
 #include <QQuickStyle>
@@ -92,6 +93,9 @@ int main(int argc, char **argv)
     // libmpv requires C number formatting.
     std::setlocale(LC_NUMERIC, "C");
     QApplication::setQuitOnLastWindowClosed(false);
+    // Large PNGs that need Qt's metadata or interlace handling still require
+    // a full frame before scaling. Keep a finite limit for that fallback.
+    QImageReader::setAllocationLimit(1024);
     if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) {
         QQuickStyle::setStyle(QStringLiteral("org.kde.desktop"));
     }

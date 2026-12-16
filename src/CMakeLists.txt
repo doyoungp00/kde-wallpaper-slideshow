@@ -15,6 +15,7 @@ qt_add_executable(kde-wallpaper-slideshow
     desktopintegration.cpp
     sessionwatcher.cpp
     imageprovider.cpp
+    pngscale.cpp
     mpvvideo.cpp
     playbackcontroller.cpp
     playlist.cpp
@@ -57,6 +58,7 @@ target_link_libraries(kde-wallpaper-slideshow PRIVATE
     slideshowcore
     Qt6::DBus
     Qt6::Gui
+    PNG::PNG
     Qt6::Quick
     Qt6::QuickControls2
     Qt6::Widgets

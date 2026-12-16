@@ -25,3 +25,12 @@ add_executable(tst_sessionwatcher tst_sessionwatcher.cpp ../src/sessionwatcher.c
 target_include_directories(tst_sessionwatcher PRIVATE ../src)
 target_link_libraries(tst_sessionwatcher PRIVATE slideshowcore Qt6::Test Qt6::DBus)
 add_test(NAME tst_sessionwatcher COMMAND tst_sessionwatcher)
+
+add_executable(bench_png bench_png.cpp ../src/pngscale.cpp)
+target_include_directories(bench_png PRIVATE ../src)
+target_link_libraries(bench_png PRIVATE Qt6::Gui PNG::PNG)
+
+add_executable(tst_pngscale tst_pngscale.cpp ../src/pngscale.cpp)
+target_include_directories(tst_pngscale PRIVATE ../src)
+target_link_libraries(tst_pngscale PRIVATE Qt6::Test Qt6::Gui PNG::PNG)
+add_test(NAME tst_pngscale COMMAND tst_pngscale)

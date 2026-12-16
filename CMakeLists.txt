@@ -13,6 +13,7 @@ find_package(Qt6 6.8 REQUIRED COMPONENTS Core Concurrent DBus Gui Qml Quick Quic
 find_package(KF6 6.33 REQUIRED COMPONENTS Config CoreAddons DBusAddons GlobalAccel KIO Kirigami Notifications StatusNotifierItem)
 find_package(LayerShellQt 6.0 REQUIRED)
 find_package(MpvQt 1.0 REQUIRED)
+find_package(PNG REQUIRED)
 qt_standard_project_setup(REQUIRES 6.8)
 
 # Self-update from the repository's release tags. Packagers turn it off: a

@@ -13,7 +13,7 @@ With the Fedora packages below (other distributions need their equivalents):
 
 ```sh
 sudo dnf install gcc-c++ cmake ninja-build extra-cmake-modules \
-  qt6-qtbase-devel qt6-qtdeclarative-devel layer-shell-qt-devel mpvqt-devel \
+  qt6-qtbase-devel qt6-qtdeclarative-devel layer-shell-qt-devel mpvqt-devel libpng-devel \
   kf6-kconfig-devel kf6-kcoreaddons-devel kf6-kdbusaddons-devel kf6-kglobalaccel-devel \
   kf6-kio-devel kf6-knotifications-devel kf6-kstatusnotifieritem-devel kf6-kirigami-devel \
   qt6-qtimageformats
