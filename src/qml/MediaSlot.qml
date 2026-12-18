@@ -31,6 +31,12 @@ Item {
         source = newUrl
     }
 
+    function prepareSection() {
+        if (kind === Enums.MediaKind.Video && video.item && video.item.loaded) {
+            video.item.prepareSection(controller.sectionStart(path), front)
+        }
+    }
+
     visible: front
 
     Loader {
@@ -84,7 +90,7 @@ Item {
         MpvVideo {
             readonly property bool ready: loaded
             source: slot.kind === Enums.MediaKind.Video ? slot.source : ""
-            paused: !slot.front || !slot.controller.animationsRunning
+            paused: !loaded || !slot.front || !slot.controller.animationsRunning
             // Audio from the primary screen only, so mirrored screens don't echo.
             muted: !slot.front || !slot.primary || slot.settings.mute
             volume: slot.settings.volume

@@ -36,6 +36,14 @@ screen", every monitor gets its own tab with its own folders, timing, scaling,
 playlist and controls, and plays independently. A monitor's settings start as a copy of
 the "All screens" ones.
 
+Under **Video**, enable **Play random sections of long videos** to start at a
+random point when a video exceeds its allotted time. With Smart duration on,
+a five-minute video and a two-minute maximum give a start between 0:00 and 3:00.
+With Smart duration off, the slideshow timer sets the section length. Short videos
+play normally. Previous returns to the last section chosen for that video during
+this session. Mirrored screens share a start, and independent profiles choose
+separately. The option defaults to off and applies on the next selection.
+
 The Power section of the General tab can keep the computer from sleeping, and the screen
 from turning off or locking, while a slideshow plays. Optionally this also holds while the
 slideshow is paused but a video keeps playing (when "Freeze animations and videos while

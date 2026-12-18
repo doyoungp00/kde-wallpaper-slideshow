@@ -177,6 +177,14 @@ QQC2.ScrollView {
             }
 
             SettingCheckBox {
+                text: "Play random sections of long videos"
+                enabled: page.s.videoEnabled
+                key: "randomVideoSections"
+                QQC2.ToolTip.visible: hovered
+                QQC2.ToolTip.text: "Pick a random start when the video is longer than its slideshow duration."
+            }
+
+            SettingCheckBox {
                 text: "Mute"
                 enabled: page.s.videoEnabled
                 key: "mute"

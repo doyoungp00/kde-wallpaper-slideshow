@@ -4,6 +4,7 @@
 #include "profilesettings.h"
 
 #include <QFileInfo>
+#include <QRandomGenerator>
 
 PlaybackController::PlaybackController(Library *library, ProfileSettings *settings, QObject *parent)
     : QObject(parent)
@@ -55,8 +56,16 @@ PlaybackController::PlaybackController(Library *library, ProfileSettings *settin
                         &ProfileSettings::maxDurationSecChanged,
                         &ProfileSettings::smartDurationChanged,
                         &ProfileSettings::roundUpToLoopsChanged}) {
-        connect(m_settings, signal, this, &PlaybackController::updateMedia);
+        connect(m_settings, signal, this, [this] {
+            m_nextSection = -1;
+            updateMedia();
+            Q_EMIT neighborsChanged();
+        });
     }
+    connect(m_settings, &ProfileSettings::randomVideoSectionsChanged, this, [this] {
+        m_nextSection = -1;
+        Q_EMIT neighborsChanged();
+    });
     connect(m_settings, &ProfileSettings::playlistSearchScopeChanged, this, &PlaybackController::applyFilter);
     connect(m_settings, &ProfileSettings::freezeAnimationsOnPauseChanged, this, &PlaybackController::updateClock);
 }
@@ -181,8 +190,62 @@ void PlaybackController::schedule()
     }
 }
 
-void PlaybackController::setCurrent(const QString &path, qint64 elapsedMs)
+qint64 PlaybackController::durationFor(qint64 length) const
 {
+    return effectiveDurationMs(qint64(m_settings->durationSec()) * 1000,
+                               qint64(m_settings->maxDurationSec()) * 1000,
+                               length, m_settings->smartDuration(), m_settings->roundUpToLoops());
+}
+
+qint64 PlaybackController::sectionStart(const QString &path)
+{
+    const bool current = path == m_path;
+    if (!(current ? m_randomizeCurrent : m_settings->randomVideoSections())) {
+        return -1;
+    }
+    if (current && m_currentSection >= 0) {
+        return m_currentSection;
+    }
+    const int row = m_library->indexOf(path);
+    if (row < 0 || Library::kindOf(path) != Library::Kind::Video) {
+        return -1;
+    }
+    const qint64 length = m_library->at(row).loopMs;
+    const qint64 duration = durationFor(length);
+    if (length <= duration) {
+        return -1;
+    }
+    const qint64 latest = length - duration;
+    if (!current && path != m_next.path) {
+        return path == m_previous.path ? std::min(latest, m_lastSections.value(path, -1)) : -1;
+    }
+    auto &start = current ? m_currentSection : m_nextSection;
+    if (start < 0 || start > latest) {
+        start = QRandomGenerator::global()->bounded(latest + 1);
+    }
+    if (current) {
+        m_lastSections.insert(path, start);
+    }
+    return start;
+}
+
+void PlaybackController::setCurrent(const QString &path, qint64 elapsedMs, Visit visit)
+{
+    m_randomizeCurrent = m_settings->randomVideoSections();
+    m_currentSection = -1;
+    if (m_randomizeCurrent && visit == Visit::Next && path == m_next.path) {
+        m_currentSection = m_nextSection;
+    } else if (m_randomizeCurrent && visit == Visit::Previous) {
+        m_currentSection = m_lastSections.value(path, -1);
+    }
+    if (m_currentSection >= 0) {
+        const int index = m_library->indexOf(path);
+        const qint64 length = index < 0 ? -1 : m_library->at(index).loopMs;
+        const qint64 latest = length - durationFor(length);
+        m_currentSection = latest > 0 ? std::min(m_currentSection, latest) : -1;
+        m_lastSections.insert(path, m_currentSection);
+    }
+    m_nextSection = -1;
     m_path = path;
     m_row = path.isEmpty() ? -1 : m_playlist->rowOf(path);
     m_playlist->setCurrentRow(m_row);
@@ -253,11 +316,7 @@ void PlaybackController::updateMedia()
 
     const int entry = m_library->indexOf(m_path);
     const qint64 loop = entry >= 0 ? m_library->at(entry).loopMs : Library::LoopUnknown;
-    const qint64 duration = effectiveDurationMs(qint64(m_settings->durationSec()) * 1000,
-                                                qint64(m_settings->maxDurationSec()) * 1000,
-                                                loop,
-                                                m_settings->smartDuration(),
-                                                m_settings->roundUpToLoops());
+    const qint64 duration = durationFor(loop);
     if (duration != m_durationMs) {
         m_durationMs = duration;
         schedule();
@@ -280,6 +339,9 @@ void PlaybackController::updateNeighbors()
     const Neighbor next = neighbor(1);
     const Neighbor previous = neighbor(-1);
     if (next != m_next || previous != m_previous) {
+        if (next.path != m_next.path) {
+            m_nextSection = -1;
+        }
         m_next = next;
         m_previous = previous;
         Q_EMIT neighborsChanged();
@@ -305,12 +367,14 @@ void PlaybackController::showRow(int row)
 
 void PlaybackController::next()
 {
-    showRow(findRow(m_row, 1));
+    const int row = findRow(m_row, 1);
+    setCurrent(row >= 0 ? m_playlist->pathAt(row) : QString(), 0, Visit::Next);
 }
 
 void PlaybackController::previous()
 {
-    showRow(findRow(m_row < 0 ? 0 : m_row, -1));
+    const int row = findRow(m_row < 0 ? 0 : m_row, -1);
+    setCurrent(row >= 0 ? m_playlist->pathAt(row) : QString(), 0, Visit::Previous);
 }
 
 void PlaybackController::first()

@@ -18,6 +18,23 @@ MpvVideo::MpvVideo(QQuickItem *parent)
         m_ready = true;
         load();
     });
+    // mpv can acknowledge a seek before a decoded frame is available.
+    m_seekCheck.setInterval(40);
+    connect(&m_seekCheck, &QTimer::timeout, this, [this] {
+        if (!getProperty(QStringLiteral("seeking")).toBool()) {
+            bool ok = false;
+            const double pos = getProperty(QStringLiteral("time-pos")).toDouble(&ok);
+            if (ok && qAbs(pos * 1000 - qMax(qint64(0), m_section)) < 500) {
+                m_seekCheck.stop();
+                setLoaded(true);
+                return;
+            }
+        }
+        if (--m_checksLeft == 0) {
+            m_seekCheck.stop();
+            load(); // Retry from the beginning, keeping m_section to avoid a seek loop.
+        }
+    });
     // Events until the last loadfile's start-file belong to a file it replaced.
     connect(mpvController(), &MpvController::fileStarted, this, [this] {
         if (m_pendingStarts > 0) {
@@ -26,12 +43,20 @@ MpvVideo::MpvVideo(QQuickItem *parent)
     });
     connect(mpvController(), &MpvController::fileLoaded, this, [this] {
         if (m_pendingStarts == 0) {
+            const double seconds = getProperty(QStringLiteral("duration")).toDouble();
+            if (seconds > 0) {
+                Q_EMIT durationReported(qint64(seconds * 1000));
+            }
             setLoaded(true);
         }
     });
     connect(mpvController(), &MpvController::endFile, this, [this](const QString &reason) {
         if (m_pendingStarts == 0 && reason == QLatin1String("error")) {
-            setFailed(true);
+            if (m_seekCheck.isActive()) {
+                load();
+            } else {
+                setFailed(true);
+            }
         }
     });
     connect(mpvController(), &MpvController::propertyChanged, this, [this](const QString &property, const QVariant &value) {
@@ -44,6 +69,7 @@ MpvVideo::MpvVideo(QQuickItem *parent)
 void MpvVideo::setSource(const QUrl &source)
 {
     if (m_source != source) {
+        m_section = -1;
         m_source = source;
         Q_EMIT sourceChanged();
         load();
@@ -52,6 +78,8 @@ void MpvVideo::setSource(const QUrl &source)
 
 void MpvVideo::load()
 {
+    m_seekCheck.stop();
+    m_played = false;
     setLoaded(false);
     setFailed(false);
     if (!m_ready) {
@@ -66,10 +94,25 @@ void MpvVideo::load()
     }
 }
 
+void MpvVideo::prepareSection(qint64 startMs, bool front)
+{
+    if (!m_loaded || (startMs == m_section && (front || startMs < 0 || !m_played))) {
+        return;
+    }
+    m_section = startMs;
+    m_played = false;
+    setLoaded(false);
+    const auto seconds = QString::number(qMax(qint64(0), startMs) / 1000.0, 'f', 3);
+    commandAsync({QStringLiteral("seek"), seconds, QStringLiteral("absolute+exact")});
+    m_checksLeft = 125;
+    m_seekCheck.start();
+}
+
 void MpvVideo::setPaused(bool paused)
 {
     if (m_paused != paused) {
         m_paused = paused;
+        m_played |= !paused;
         if (m_ready) {
             setPropertyAsync(QStringLiteral("pause"), paused);
         }

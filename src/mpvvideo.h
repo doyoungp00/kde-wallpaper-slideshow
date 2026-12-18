@@ -3,6 +3,7 @@
 #include <MpvAbstractItem>
 #include <QColor>
 #include <QUrl>
+#include <QTimer>
 #include <QtQmlIntegration>
 
 // A looping libmpv video for the slideshow scene. Each one is a whole libmpv
@@ -29,6 +30,7 @@ public:
     {
         return m_source;
     }
+    Q_INVOKABLE void prepareSection(qint64 startMs, bool front);
     void setSource(const QUrl &source);
     bool paused() const
     {
@@ -91,5 +93,9 @@ private:
     QColor m_background = Qt::black;
     bool m_loaded = false;
     bool m_failed = false;
+    QTimer m_seekCheck;
+    qint64 m_section = -1;
+    int m_checksLeft = 0;
+    bool m_played = false;
     int m_pendingStarts = 0;
 };

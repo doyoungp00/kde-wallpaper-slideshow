@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QElapsedTimer>
+#include <QHash>
 #include <QObject>
 #include <QTimer>
 #include <QUrl>
@@ -133,6 +134,8 @@ public:
     Q_INVOKABLE void last();
     Q_INVOKABLE void jumpTo(int row);
     Q_INVOKABLE void togglePause();
+    // Negative means normal playback. Shared by every screen on this profile.
+    Q_INVOKABLE qint64 sectionStart(const QString &path);
     Q_INVOKABLE void reportError(const QString &path);
     Q_INVOKABLE void reportLoopLength(const QString &path, qint64 loopMs);
 
@@ -148,10 +151,16 @@ Q_SIGNALS:
     void stateChanged();
 
 private:
-    void setCurrent(const QString &path, qint64 elapsedMs = 0);
+    enum class Visit { Select, Next, Previous };
+    void setCurrent(const QString &path, qint64 elapsedMs = 0, Visit visit = Visit::Select);
+    QHash<QString, qint64> m_lastSections;
+    qint64 m_currentSection = -1;
+    qint64 m_nextSection = -1;
+    bool m_randomizeCurrent = false;
     // Shows the item at row, or nothing when row is -1.
     void showRow(int row);
     void relocate();
+    qint64 durationFor(qint64 length) const;
     void updateMedia();
     void updateNeighbors();
     void updateClock();

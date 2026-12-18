@@ -25,6 +25,7 @@
     <entry name="maxDurationSec" type="Int"><default>120</default><min>1</min><max>86400</max></entry>
 
     <entry name="videoEnabled" type="Bool"><default>true</default></entry>
+    <entry name="randomVideoSections" type="Bool"><default>false</default></entry>
     <entry name="mute" type="Bool"><default>true</default></entry>
     <entry name="volume" type="Int"><default>50</default><min>0</min><max>100</max></entry>
 

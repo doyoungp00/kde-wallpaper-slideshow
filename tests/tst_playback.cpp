@@ -24,6 +24,42 @@ private Q_SLOTS:
         m_library.reset({QStringLiteral("/r")}, paths, 5);
     }
 
+    void randomVideoSections()
+    {
+        Library library;
+        library.reset({QStringLiteral("/v")}, {QStringLiteral("/v/a.mp4"), QStringLiteral("/v/b.webm")}, 1);
+        ProfileSettings settings{QStringLiteral("sections")};
+        PlaybackController c(&library, &settings);
+        c.jumpTo(0);
+        const QString first = c.currentPath();
+        const QString second = c.nextPath();
+        c.reportLoopLength(first, 300000);
+        QCOMPARE(c.sectionStart(first), -1);
+        settings.setRandomVideoSections(true);
+        QCOMPARE(c.sectionStart(first), -1); // no jump on a live settings change
+        QCOMPARE(c.sectionStart(second), -1); // unknown duration
+        c.reportLoopLength(second, 120000);
+        QCOMPARE(c.sectionStart(second), -1); // fits exactly
+        c.reportLoopLength(second, 150000);
+        const auto start = c.sectionStart(second);
+        QVERIFY(start >= 0 && start <= 30000);
+        c.next();
+        QCOMPARE(c.sectionStart(second), start); // preloaded and mirrored
+        c.setPaused(true);
+        c.setPaused(false);
+        QCOMPARE(c.sectionStart(second), start);
+        c.next();
+        c.previous();
+        QCOMPARE(c.sectionStart(second), start);
+        settings.setSmartDuration(false);
+        c.reportLoopLength(first, 31000);
+        const auto shortStart = c.sectionStart(first);
+        QVERIFY(shortStart >= 0 && shortStart <= 1000);
+        settings.setRandomVideoSections(false);
+        c.next();
+        QCOMPARE(c.sectionStart(first), -1);
+    }
+
     void videoPlayingWhilePaused()
     {
         Library library;

@@ -43,6 +43,7 @@ Window {
             slot = spareSlot(wanted) ?? slots.find(s => s !== front)
             slot.load(current, c.currentKind, c.currentPath)
         }
+        slot.prepareSection()
         if (slot !== front) {
             if (!slot.ready) {
                 return // its readyChanged calls sync again
@@ -51,7 +52,10 @@ Window {
         }
         // Preload the neighbours only once the current item is up, so it loads first.
         for (const [url, kind, path] of neighbors) {
-            if (!holding(url)) {
+            const neighbor = holding(url)
+            if (neighbor) {
+                neighbor.prepareSection()
+            } else {
                 spareSlot(wanted)?.load(url, kind, path)
             }
         }
